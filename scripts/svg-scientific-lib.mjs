@@ -492,12 +492,12 @@ export function svgMCU(uid, r, v) {
     txt(cx - 12, cy + 16, 'O', { math: true, size: 13, weight: '700' }) +
     // Radius line
     `<line x1="${cx}" y1="${cy}" x2="${fmt(px)}" y2="${fmt(py)}" stroke="${C.slate}" stroke-width="1.8"/>` +
-    txt((cx + px) / 2 + 12, (cy + py) / 2 + 14, `r = ${r} m`, { fill: C.ink, size: 12.5, weight: '700' }) +
+    txt((cx + px) / 2 + 16, (cy + py) / 2 + 22, `r = ${r} m`, { fill: C.ink, size: 12.5, weight: '700', anchor: 'start' }) +
     // Right angle between radius and velocity
     rightAngle(px, py, -rx, -ry, tx, ty, 10, C.slate) +
     // Centripetal acceleration inward
     `<line x1="${fmt(px)}" y1="${fmt(py)}" x2="${fmt(px - rx * acLen)}" y2="${fmt(py - ry * acLen)}" stroke="${C.red}" stroke-width="3" marker-end="url(#arr-red-${p})"/>` +
-    txt(px - rx * (acLen + 8) - 6, py - ry * (acLen + 8) - 10, 'a_c = ?', { fill: C.red, size: 12.5, weight: '700' }) +
+    txt(px - rx * (acLen + 10) - 8, py - ry * (acLen + 10) - 12, 'a_c = ?', { fill: C.red, size: 12.5, weight: '700', anchor: 'end' }) +
     // Tangential velocity
     `<line x1="${fmt(px)}" y1="${fmt(py)}" x2="${fmt(px + tx * vLen)}" y2="${fmt(py + ty * vLen)}" stroke="${C.emerald}" stroke-width="3" marker-end="url(#arr-em-${p})"/>` +
     txt(px + tx * vLen + 10, py + ty * vLen - 4, `v = ${v} m/s`, { fill: C.emerald, size: 12.5, weight: '700', anchor: 'start' }) +
@@ -558,8 +558,8 @@ export function svgEnergyRamp(uid, h, g = 10) {
     `<rect x="244" y="${botY - 24}" width="34" height="24" rx="4" fill="${C.redFill}" stroke="${C.red}" stroke-width="2"/>` +
     txt(261, botY - 8, 'm', { math: true, italic: true, size: 12, fill: C.ink }) +
     `<line x1="278" y1="${botY - 12}" x2="342" y2="${botY - 12}" stroke="${C.red}" stroke-width="3" marker-end="url(#arr-red-${p})"/>` +
-    txt(310, botY - 24, 'v = ?', { fill: C.red, size: 13.5, weight: '700' }) +
-    txt(261, botY - 36, 'h = 0  (Eₖ = ½mv²)', { fill: C.red, size: 11, weight: '700' }) +
+    txt(316, botY - 22, 'v = ?', { fill: C.red, size: 13.5, weight: '700' }) +
+    txt(258, botY - 46, 'h = 0  (Eₖ = ½mv²)', { fill: C.red, size: 11, weight: '700' }) +
     badge(200, 282, `Conservación (sin roce, g = ${g} m/s²): mgh = ½mv²`, '#ecfdf5', '#a7f3d0', C.emerald, 'middle');
   return wrapSvg(uid, `Rampa sin roce desde altura h=${h} m para conservación de energía`, body);
 }
@@ -903,8 +903,8 @@ export function svgPointLineDistance(uid, A, B, Cc, px, py) {
     rightAngle(sx(hx), sy(hy), uLx, uLy, uPx, uPy, 10, C.ink) +
     `<circle cx="${fmt(sx(px))}" cy="${fmt(sy(py))}" r="5" fill="${C.red}"/>` +
     `<circle cx="${fmt(sx(hx))}" cy="${fmt(sy(hy))}" r="3.5" fill="${C.blue}"/>` +
-    txt(sx(px) + 10, sy(py) - 8, `P(${px}, ${py})`, { fill: C.red, size: 12.5, weight: '700', anchor: 'start' }) +
-    txt((sx(px) + sx(hx)) / 2 + 12, (sy(py) + sy(hy)) / 2, 'd = ?', { fill: C.red, size: 13, weight: '700', anchor: 'start' }) +
+    txt(sx(px) + uPx * 18, sy(py) + uPy * 18 + 4, `P(${px}, ${py})`, { fill: C.red, size: 12.5, weight: '700', anchor: uPx < -0.2 ? 'end' : 'start' }) +
+    txt((sx(px) + sx(hx)) / 2 + uLx * 22, (sy(py) + sy(hy)) / 2 + uLy * 22 + 4, 'd = ?', { fill: C.red, size: 13, weight: '700', anchor: 'middle' }) +
     txt(left + 12, top + 20, `L: ${eq}`, { fill: C.blue, size: 12, weight: '700', anchor: 'start' }) +
     badge(200, 282, 'Distancia punto-recta: d = |Ax₀ + By₀ + C| / √(A²+B²)', '#eff6ff', '#bfdbfe', C.blue, 'middle');
   return wrapSvg(uid, `Distancia del punto (${px},${py}) a la recta ${eq}`, body, extraDefs);

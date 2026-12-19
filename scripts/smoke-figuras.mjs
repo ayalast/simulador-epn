@@ -60,6 +60,20 @@ for (const file of bankFiles) {
   }
 }
 
+// Also validate inline SVGs inside guia-theory-mat.js
+const theoryMatPath = path.join(root, 'guia-theory-mat.js');
+if (fs.existsSync(theoryMatPath)) {
+  const thSvgs = fs.readFileSync(theoryMatPath, 'utf8').match(/<svg[\s\S]*?<\/svg>/g) || [];
+  thSvgs.forEach((svg, idx) => {
+    totalFigs++;
+    if (UNSAFE_UNICODE_RE.test(svg)) fails.push(`guia-theory-mat.js:#${idx}: carácter Unicode inseguro/tofu`);
+    if (/Lehmann/i.test(svg)) fails.push(`guia-theory-mat.js:#${idx}: placeholder Lehmann`);
+    if (/\bNaN\b|\bundefined\b/.test(svg)) fails.push(`guia-theory-mat.js:#${idx}: coordenada NaN/undefined`);
+    const plainText = svg.replace(/<[^>]+>/g, ' ');
+    if (LATEX_LEAK_RE.test(plainText)) fails.push(`guia-theory-mat.js:#${idx}: escape LaTeX crudo en SVG`);
+  });
+}
+
 if (totalFigs === 0) {
   console.log('STUB OK — 0 figuras (banco vacío, helpers listos).');
   process.exit(0);

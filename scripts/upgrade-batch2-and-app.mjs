@@ -67,18 +67,18 @@ function upgradeMatDEQuestion(q) {
     }
     if ((m = p.match(/\\sin\\theta\s*=\s*(\d+)\/(\d+).*cuadrante\s+II/i))) {
       const opp = Number(m[1]), hyp = Number(m[2]);
-      const adj = Math.round(Math.sqrt(Math.max(1, hyp * hyp - opp * opp)));
+      const adj = Math.sqrt(Math.max(1, hyp * hyp - opp * opp));
       return {
-        afterSvg: lib.svgQuadrantTrig(uid, 2, -adj, opp, hyp, `sin(θ) = ${opp}/${hyp}`),
-        fix: `Corregido de triángulo en Q1 a plano cartesiano exacto en Cuadrante II (x = −${adj}, y = ${opp}, r = ${hyp}).`
+        afterSvg: lib.svgQuadrantTrig(uid, 2, -adj, opp, hyp, `Cuadrante II  ·  sen(θ) = ${opp}/${hyp}`, 'x'),
+        fix: `Plano cartesiano en Cuadrante II con y = ${opp}, r = ${hyp} y cateto desconocido x = ? (sin spoiler).`
       };
     }
     if ((m = p.match(/\\cos\\theta\s*=\s*(\d+)\/(\d+).*\bIV\b/i))) {
       const adj = Number(m[1]), hyp = Number(m[2]);
-      const opp = Math.round(Math.sqrt(Math.max(1, hyp * hyp - adj * adj)));
+      const opp = Math.sqrt(Math.max(1, hyp * hyp - adj * adj));
       return {
-        afterSvg: lib.svgQuadrantTrig(uid, 4, adj, -opp, hyp, `cos(θ) = ${adj}/${hyp}`),
-        fix: `Corregido de triángulo en Q1 a plano cartesiano exacto en Cuadrante IV (x = ${adj}, y = −${opp}, r = ${hyp}).`
+        afterSvg: lib.svgQuadrantTrig(uid, 4, adj, -opp, hyp, `Cuadrante IV  ·  cos(θ) = ${adj}/${hyp}`, 'y'),
+        fix: `Plano cartesiano en Cuadrante IV con x = ${adj}, r = ${hyp} y cateto desconocido y = ? (sin spoiler).`
       };
     }
     if ((m = p.match(/Rect\s+catetos\s+(\d+)\s+y\s+(\d+)\s+hyp\s+(\d+)/i))) {
@@ -219,8 +219,8 @@ let m1500Fixed = 0;
 let svgSeen = 0;
 for (const q of m1500Obj.mat) {
   if (!Array.isArray(q.imgs) || !q.imgs.some(im => typeof im === 'string' && im.includes('<svg'))) continue;
+  if (q.imgs[0].includes('shade-blue-')) continue; // Batch 1 already upgraded
   svgSeen++;
-  if (svgSeen <= 112) continue; // Batch 1 already upgraded
   const beforeSvg = q.imgs[0];
   let svg = beforeSvg;
   const fixes = [];

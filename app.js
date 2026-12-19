@@ -2595,7 +2595,16 @@ function questionHtml(ix, mode){
     if(named && named.indexOf('Falta FIG')<0) body += '<div class="figure">'+named+'</div>';
   }
   if(src.fig) body += figHtml(src.fig);
-  if(src.imgs && src.imgs.length){ src.imgs.forEach(function(svg){ body += '<div class="figure">'+svg+'</div>'; }); }
+  if(src.imgs && src.imgs.length){ src.imgs.forEach(function(item){
+    var s = String(item || '').trim();
+    if(!s) return;
+    if(s.indexOf('<svg') === 0 || s.indexOf('<img') === 0){
+      body += '<div class="figure">'+s+'</div>';
+    } else {
+      var safeSrc = s.replace(/^preguntas_assets\//, 'assets/').replace(/"/g, '&quot;');
+      body += '<div class="figure"><img src="'+safeSrc+'" alt="Figura de la pregunta" loading="lazy" style="max-width:100%;height:auto;display:block;margin:8px auto;border-radius:8px" /></div>';
+    }
+  }); }
   if(src.q2) body += '<div class="qtext">'+tex(src.q2)+'</div>';
   body += '<div class="answer">'+Q.order.map(function(origIx, pos){
     var checked = a.ans[ix]===pos, cls = 'option';

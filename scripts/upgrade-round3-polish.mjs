@@ -22,18 +22,22 @@ let svgIdx = 0;
 
 for (const q of m1500Obj.mat) {
   if (!Array.isArray(q.imgs) || !q.imgs.some(im => typeof im === 'string' && im.includes('<svg'))) continue;
+  if (q.imgs[0].includes('shade-blue-')) continue; // Batch 1 already upgraded
   svgIdx++;
-  if (svgIdx <= 112) continue; // Batch 1 already upgraded
 
   let svg = q.imgs[0];
   const uid = cleanUid(q.id);
 
-  // 1a. Number lines (Valor absoluto + Inecuaciones -> 27 SVGs) -> full TikZ upgrade
+  // 1a. Number lines (Valor absoluto + Inecuaciones -> 27 SVGs)
+  // Remove answer-spoiling solution graphs on "Resuelva..."/"Determine..."/"¿Cuántas..." prompts;
+  // keep & upgrade only "Escriba..." prompts where the graph IS the question input (with center spoiler hidden).
   if (q.t === 'Inecuaciones' || q.t === 'Valor absoluto') {
-    const caption = q.t === 'Inecuaciones'
-      ? 'Conjunto solución en la recta real ℝ'
-      : 'Representación de valor absoluto en la recta real ℝ';
-    q.imgs[0] = lib.svgNumberLineUpgrade(uid, svg, caption);
+    if (q.t === 'Inecuaciones' || !/Escriba/i.test(q.prompt || '')) {
+      q.imgs = [];
+      numLinesUpgraded++;
+      continue;
+    }
+    q.imgs[0] = lib.svgNumberLineUpgrade(uid, svg, 'Intervalo en la recta real ℝ', { hideCenterLabel: true });
     numLinesUpgraded++;
     continue;
   }
@@ -51,10 +55,16 @@ for (const q of m1500Obj.mat) {
 
   // 1d. Fix specific DOM text-on-text collisions detected by Playwright
   if (['mat-exp-0324', 'mat-exp-0337', 'mat-exp-0344', 'mat-exp-0359'].includes(q.id)) {
-    // Shift apothem 'a' label right by +14px and down by +12px so it never collides with 'R = ...'
+    // Shift apothem 'a' label left by -22px and down by +18px so it never collides with 'R = ...'
     svg = svg.replace(/(<text[^>]*\bx=")([0-9.]+)("[^>]*\by=")([0-9.]+)("[^>]*>)a(<\/text>)/, (_, p1, x, p2, y, p3, p4) => {
       collisionsFixed++;
-      return `${p1}${(Number(x) + 14).toFixed(1)}${p2}${(Number(y) + 14).toFixed(1)}${p3}a${p4}`;
+      return `${p1}${(Number(x) - 22).toFixed(1)}${p2}${(Number(y) + 18).toFixed(1)}${p3}a${p4}`;
+    });
+  }
+  if (q.id === 'mat-int-0469') {
+    svg = svg.replace(/(<text[^>]*\bx=")([0-9.]+)("[^>]*\by=")([0-9.]+)("[^>]*>A\([^<]*<\/text>)/, (_, p1, x, p2, y, p3) => {
+      collisionsFixed++;
+      return `${p1}${(Number(x) + 12).toFixed(1)}${p2}${(Number(y) + 18).toFixed(1)}${p3}`;
     });
   }
   if (['mat-int-0499', 'mat-dif-0479', 'mat-dif-0491'].includes(q.id)) {

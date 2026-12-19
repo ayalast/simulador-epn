@@ -61,9 +61,14 @@ function generateForQuestion(q, oldSvg) {
       const v0 = num(pr.match(/v_0\s*=\s*([\d.]+)/i), 20);
       const deg = num(pr.match(/([\d.]+)\s*\^\\circ/i), 37);
       const g = num(pr.match(/g\s*=\s*([\d.]+)/i), 10);
+      const askLabel = /altura\s+m[aá]xima/i.test(pr)
+        ? 'Altura máxima hₘₐₓ = ?'
+        : /tiempo\s+de\s+vuelo/i.test(pr)
+          ? 'Tiempo de vuelo T = ?'
+          : 'Alcance horizontal R = ?';
       return {
-        svg: lib.svgProjectile(id, v0, deg, g),
-        fix: `Parábola balística exacta con vector v₀=${v0} m/s a ${deg}°, hₘₐₓ, suelo achurado y alcance R.`
+        svg: lib.svgProjectile(id, v0, deg, g, askLabel),
+        fix: `Parábola balística con tangencia exacta a ${deg}°, vector v₀=${v0} m/s y cota acorde a la incógnita.`
       };
     }
     if (t.includes('2da ley')) {
@@ -119,14 +124,20 @@ function generateForQuestion(q, oldSvg) {
   if (id.startsWith('mat-int-')) {
     if (t === 'Inecuaciones') {
       return {
-        svg: lib.svgNumberLineUpgrade(id, oldSvg, 'Conjunto solución en la recta real ℝ'),
-        fix: `Recta real estilo TikZ con sombreado rayado, flechas ±∞, marcas de escala y extremos abiertos/cerrados exactos.`
+        svg: null,
+        fix: `Eliminado SVG spoiler que revelaba directamente el conjunto solución de la inecuación en el enunciado.`
       };
     }
     if (t === 'Valor absoluto') {
+      if (!/Escriba/i.test(pr)) {
+        return {
+          svg: null,
+          fix: `Eliminado SVG spoiler que revelaba el intervalo solución de la ecuación/inecuación con valor absoluto.`
+        };
+      }
       return {
-        svg: lib.svgNumberLineUpgrade(id, oldSvg, 'Intervalo de valor absoluto en la recta real ℝ'),
-        fix: `Recta real estilo TikZ con centro destacado, extremos exactos y sombreado nítido.`
+        svg: lib.svgNumberLineUpgrade(id, oldSvg, 'Intervalo en la recta real ℝ', { hideCenterLabel: true }),
+        fix: `Recta real estilo TikZ con extremos exactos, sin marcas decorativas engañosas y sin etiqueta spoiler de centro.`
       };
     }
     if (/paralelas/i.test(pr)) {
@@ -187,7 +198,7 @@ function generateForQuestion(q, oldSvg) {
       const ady = num(pr.match(/adyacente[^$]*\$([\d.]+)\$/i), 16);
       const hyp = num(pr.match(/hipotenusa[^$]*\$([\d.]+)\$/i), 20);
       return {
-        svg: lib.svgRightTriangle(id, { ac: ady, bc: op, ab: hyp, acLabel: `${ady}`, bcLabel: `${op}`, abLabel: `${hyp}`, thetaSymbol: true }),
+        svg: lib.svgRightTriangle(id, { ac: ady, bc: op, ab: hyp, acLabel: `${ady}`, bcLabel: `${op}`, abLabel: `${hyp}`, thetaSymbol: true, showVertices: false }),
         fix: `Triángulo rectángulo a escala exacta (${ady}, ${op}, ${hyp}) con ángulo θ y ángulo recto.`
       };
     }
@@ -195,7 +206,7 @@ function generateForQuestion(q, oldSvg) {
       const m = pr.match(/\$([\d.]+)\$\s*cm\s*y\s*\$([\d.]+)\$\s*cm/i);
       const c1 = m ? parseFloat(m[1]) : 9, c2 = m ? parseFloat(m[2]) : 12;
       return {
-        svg: lib.svgRightTriangle(id, { ac: c2, bc: c1, acLabel: `${c2} cm`, bcLabel: `${c1} cm`, abLabel: 'x = ?' }),
+        svg: lib.svgRightTriangle(id, { ac: c2, bc: c1, acLabel: `${c2} cm`, bcLabel: `${c1} cm`, abLabel: 'x = ?', showVertices: false }),
         fix: `Triángulo rectángulo exacto con catetos ${c1} cm y ${c2} cm e hipotenusa x = ?.`
       };
     }
@@ -206,7 +217,7 @@ function generateForQuestion(q, oldSvg) {
     const deg = num(pr.match(/(\d+(?:\.\d+)?)\s*(?:\^\\circ|deg|\bobtuso\b)/i) || pr.match(/agudo\s+(\d+)/i), 45);
     return {
       svg: lib.svgParallelTransversal(id, deg, 'epn'),
-      fix: `Corrige Lehmann/triángulo erróneo: paralelas l₁ ∥ l₂ con transversal exacta a ${deg}°.`
+      fix: `Paralelas l₁ ∥ l₂ con transversal a ${deg}°, numeración ∠1..∠8 restaurada y sin spoiler de ángulo correspondiente.`
     };
   }
   if (/is[óo]sceles/i.test(pr)) {
@@ -226,32 +237,39 @@ function generateForQuestion(q, oldSvg) {
     };
   }
   if (/cuadrante\s*II/i.test(pr)) {
+    const m = pr.match(/\\sin\\theta\s*=\s*(\d+)\/(\d+)/i) || pr.match(/(\d+)\/(\d+)/);
+    const opp = m ? parseFloat(m[1]) : 3;
+    const hyp = m ? parseFloat(m[2]) : 5;
+    const adj = Math.sqrt(Math.max(1, hyp * hyp - opp * opp));
     return {
-      svg: lib.svgQuadrantTrig(id, 2, -4, 3, 5, 'Cuadrante II: sen(θ) = 3/5  (x = −4, y = 3, r = 5)'),
-      fix: `Corrige triángulo genérico Q1: plano cartesiano exacto en Cuadrante II con x=−4, y=3, r=5.`
+      svg: lib.svgQuadrantTrig(id, 2, -adj, opp, hyp, `Cuadrante II  ·  sen(θ) = ${opp}/${hyp}`, 'x'),
+      fix: `Plano cartesiano en Cuadrante II con y=${opp}, r=${hyp} y cateto desconocido x = ? (sin spoiler).`
     };
   }
-  if (/\\cos\\theta\s*=\s*5\/13/i.test(pr) || /\bIV\b/.test(pr)) {
+  if (/\\cos\\theta\s*=\s*\d+\/\d+/i.test(pr) || /\bIV\b/.test(pr)) {
+    const m = pr.match(/\\cos\\theta\s*=\s*(\d+)\/(\d+)/i) || pr.match(/(\d+)\/(\d+)/);
+    const adj = m ? parseFloat(m[1]) : 5;
+    const hyp = m ? parseFloat(m[2]) : 13;
+    const opp = Math.sqrt(Math.max(1, hyp * hyp - adj * adj));
     return {
-      svg: lib.svgQuadrantTrig(id, 4, 5, -12, 13, 'Cuadrante IV: cos(θ) = 5/13  (x = 5, y = −12, r = 13)'),
-      fix: `Corrige triángulo genérico Q1: plano cartesiano exacto en Cuadrante IV con x=5, y=−12, r=13.`
+      svg: lib.svgQuadrantTrig(id, 4, adj, -opp, hyp, `Cuadrante IV  ·  cos(θ) = ${adj}/${hyp}`, 'y'),
+      fix: `Plano cartesiano en Cuadrante IV con x=${adj}, r=${hyp} y cateto desconocido y = ? (sin spoiler).`
     };
   }
   if (/hipotenusa\s*([\d.]+).*cateto adyacente\s*([\d.]+)/i.test(pr)) {
     const m = pr.match(/hipotenusa\s*([\d.]+).*cateto adyacente\s*([\d.]+)/i);
     const hyp = parseFloat(m[1]), adj = parseFloat(m[2]);
     const oppExact = Math.sqrt(Math.max(1, hyp * hyp - adj * adj));
-    const isInt = Math.abs(oppExact - Math.round(oppExact)) < 1e-6;
     return {
       svg: lib.svgRightTriangle(id, {
         ac: adj,
         bc: oppExact,
         ab: hyp,
         acLabel: `AC = ${adj}`,
-        bcLabel: isInt ? `BC = ${Math.round(oppExact)}` : 'BC = ?',
+        bcLabel: 'BC = ?',
         abLabel: `AB = ${hyp}`
       }),
-      fix: `Triángulo rectángulo científicamente consistente (AB=${hyp}, AC=${adj}${isInt ? `, BC=${Math.round(oppExact)}` : ', BC=? sin lados imposibles'}).`
+      fix: `Triángulo rectángulo a escala (AB=${hyp}, AC=${adj}, BC=? sin revelar el cateto opuesto).`
     };
   }
   if (/Rect catetos/i.test(pr)) {
@@ -323,9 +341,17 @@ function generateForQuestion(q, oldSvg) {
     const pt = pr.match(/\((-?[\d.]+)\s*,\s*(-?[\d.]+)\)/);
     const eq = pr.match(/(-?[\d.]*)x\s*([+-]\s*[\d.]*)y\s*([+-]\s*[\d.]+)\s*=\s*0/i);
     const px = pt ? parseFloat(pt[1]) : 1, py = pt ? parseFloat(pt[2]) : 2;
-    const A = eq ? parseFloat(eq[1] || '1') : 3;
-    const B = eq ? parseFloat(eq[2].replace(/\s+/g, '')) : -4;
-    const Cc = eq ? parseFloat(eq[3].replace(/\s+/g, '')) : 5;
+    const parseCoeff = (s, def) => {
+      if (s == null) return def;
+      const clean = s.replace(/\s+/g, '');
+      if (clean === '' || clean === '+') return 1;
+      if (clean === '-') return -1;
+      const v = parseFloat(clean);
+      return Number.isNaN(v) ? def : v;
+    };
+    const A = eq ? parseCoeff(eq[1], 3) : 3;
+    const B = eq ? parseCoeff(eq[2], -4) : -4;
+    const Cc = eq ? parseCoeff(eq[3], 5) : 5;
     return {
       svg: lib.svgPointLineDistance(id, A, B, Cc, px, py),
       fix: `Distancia perpendicular exacta desde P(${px},${py}) a la recta ${A}x${B >= 0 ? '+' : ''}${B}y${Cc >= 0 ? '+' : ''}${Cc}=0.`
@@ -380,6 +406,7 @@ for (let i = 0; i < targets.length; i++) {
     continue;
   }
   matched++;
+  const removedBadge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120"><rect x="1" y="1" width="398" height="118" rx="12" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.2"/><text x="200" y="54" text-anchor="middle" font-size="13.5" font-weight="700" font-family="Segoe UI, sans-serif" fill="#047857">✓ Spoiler eliminado del enunciado</text><text x="200" y="78" text-anchor="middle" font-size="11.5" font-family="Segoe UI, sans-serif" fill="#065f46">La gráfica revelaba el intervalo solución (sin figura en el simulador)</text></svg>`;
   diffs.push({
     n: i + 1,
     id: q.id,
@@ -389,10 +416,14 @@ for (let i = 0; i < targets.length; i++) {
     prompt: q.prompt,
     fix: res.fix,
     beforeSvg,
-    afterSvg: res.svg
+    afterSvg: res.svg === null ? removedBadge : res.svg
   });
   if (!DRY_RUN) {
-    q.imgs[0] = res.svg;
+    if (res.svg === null) {
+      q.imgs = [];
+    } else {
+      q.imgs[0] = res.svg;
+    }
   }
 }
 

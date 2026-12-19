@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Revisión Científica SVG — Lote 1 (1–500) | Simulador EPN</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --blue: #1d4ed8;
+      --green: #047857;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 20px 24px;
+      border-bottom: 3px solid #3b82f6;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+    .hdr-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { margin: 6px 0 0; font-size: 13.5px; color: #cbd5e1; }
+    .back-link {
+      color: #fff; text-decoration: none; font-size: 13px; font-weight: 600;
+      background: rgba(255,255,255,0.14); padding: 7px 13px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .back-link:hover { background: rgba(255,255,255,0.24); }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    }
+    .pill.ok { background: rgba(16,185,129,0.22); border-color: rgba(16,185,129,0.5); color: #a7f3d0; }
+    .controls {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 12px 0;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tab {
+      border: 1px solid var(--border); background: #fff; color: var(--ink);
+      padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .15s;
+    }
+    .tab:hover { border-color: #94a3b8; }
+    .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    select, input[type="search"] {
+      border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 11px;
+      font-size: 13px; background: #fff; color: var(--ink);
+    }
+    input[type="search"] { flex: 1; min-width: 200px; }
+    .meta-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      margin: 14px 0 10px; font-size: 13px; color: var(--muted); gap: 10px;
+    }
+    .pager { display: flex; align-items: center; gap: 6px; }
+    .pager button {
+      border: 1px solid #cbd5e1; background: #fff; color: var(--ink);
+      padding: 5px 11px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .pager button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .grid-list { display: flex; flex-direction: column; gap: 16px; padding-bottom: 48px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+    }
+    .card-hdr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .badge {
+      font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .b-num { background: #e2e8f0; color: #334155; }
+    .b-id { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; font-family: ui-monospace, monospace; }
+    .b-fis { background: #fef3c7; color: #92400e; }
+    .b-mat { background: #ede9fe; color: #5b21b6; }
+    .b-topic { background: #f1f5f9; color: #475569; }
+    .b-bank { margin-left: auto; font-size: 11px; color: #64748b; font-family: ui-monospace, monospace; }
+    .prompt { font-size: 14px; color: #1e293b; margin: 4px 0 10px; }
+    .fix-note {
+      background: var(--green-bg); border-left: 3px solid var(--green);
+      color: #065f46; padding: 7px 11px; border-radius: 6px; font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .compare {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    }
+    @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+    .pane {
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: #fafafa; display: flex; flex-direction: column;
+    }
+    .pane-hdr {
+      padding: 6px 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
+      text-transform: uppercase; border-bottom: 1px solid var(--border);
+    }
+    .pane.before .pane-hdr { background: var(--red-bg); color: var(--red); }
+    .pane.after .pane-hdr { background: var(--green-bg); color: var(--green); }
+    .svg-stage {
+      padding: 10px; display: flex; align-items: center; justify-content: center;
+      background: #ffffff; min-height: 220px;
+    }
+    .svg-stage svg { width: 100%; max-width: 440px; height: auto; display: block; }
+    .loading { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 15px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="hdr-top">
+        <div>
+          <h1>Revisión Científica de Gráficos SVG — Lote 1 (1–500)</h1>
+          <p class="sub">Comparativa Antes vs. Después · Auditoría automática (DOM bounding-box) + revisión individual de los primeros 500 gráficos del banco activo</p>
+        </div>
+        <a class="back-link" href="/">← Volver al Simulador</a>
+      </div>
+      <div class="stats">
+        <span class="pill">500 gráficos auditados (Lote 1 / 3)</span>
+        <span class="pill">183 Física · 317 Matemática</span>
+        <span class="pill">388 guia-bank-1000 + 112 guia-bank-mat-1500</span>
+        <span class="pill ok">✓ 0 desbordamientos DOM en Chromium</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="wrap ctrl-row">
+      <button class="tab active" data-mode="featured">Destacados (errores críticos)</button>
+      <button class="tab" data-mode="all">Todos (500)</button>
+      <button class="tab" data-mode="fis">Física (183)</button>
+      <button class="tab" data-mode="mat">Matemática (317)</button>
+      <select id="topicFilter" aria-label="Filtrar por tema">
+        <option value="">Todos los temas</option>
+      </select>
+      <input id="searchBox" type="search" placeholder="Buscar por ID, enunciado o corrección (ej. fis-128, Lehmann, MRUV)..." />
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div class="meta-bar">
+      <div id="resultInfo">Cargando lote 1...</div>
+      <div class="pager">
+        <button id="prevBtn">← Anterior</button>
+        <span id="pageInfo">1 / 1</span>
+        <button id="nextBtn">Siguiente →</button>
+      </div>
+    </div>
+    <div id="list" class="grid-list">
+      <div class="loading">Cargando 500 comparativas Antes / Después...</div>
+    </div>
+    <div class="meta-bar" style="padding-bottom:24px">
+      <div id="resultInfoBottom"></div>
+      <div class="pager">
+        <button id="prevBtn2">← Anterior</button>
+        <span id="pageInfo2">1 / 1</span>
+        <button id="nextBtn2">Siguiente →</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const FEATURED_IDS = [
+      'fis-055', 'fis-074', 'fis-128', 'fis-039', 'fis-109', 'fis-144',
+      'fis-192', 'fis-240', 'fis-090', 'fis-160', 'fis-020',
+      'mat-d163', 'mat-d218', 'mat-d235', 'mat-d169', 'mat-e180',
+      'mat-e182', 'mat-d181', 'mat-226', 'mat-e218',
+      'mat-int-0011', 'mat-int-0146', 'mat-int-0321', 'mat-int-0361', 'mat-int-0364'
+    ];
+    const PAGE_SIZE = 20;
+    let allItems = [];
+    let filtered = [];
+    let mode = 'featured';
+    let page = 1;
+
+    function scopeBeforeSvg(svg, n) {
+      if (!svg) return '';
+      const ids = [];
+      svg.replace(/\bid="([^"]+)"/g, (_, id) => { ids.push(id); return _; });
+      let out = svg;
+      for (const id of new Set(ids)) {
+        const nid = `old${n}_${id}`;
+        out = out.split(`id="${id}"`).join(`id="${nid}"`);
+        out = out.split(`url(#${id})`).join(`url(#${nid})`);
+        out = out.split(`href="#${id}"`).join(`href="#${nid}"`);
+      }
+      return out;
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+    }
+
+    function applyFilters() {
+      const topic = document.getElementById('topicFilter').value;
+      const q = document.getElementById('searchBox').value.trim().toLowerCase();
+      if (mode === 'featured') {
+        const byId = new Map(allItems.map(x => [x.id, x]));
+        filtered = FEATURED_IDS.map(id => byId.get(id)).filter(Boolean);
+      } else {
+        filtered = allItems.filter(x => {
+          if (mode === 'fis' && x.s !== 'fis') return false;
+          if (mode === 'mat' && x.s !== 'mat') return false;
+          return true;
+        });
+      }
+      if (topic) filtered = filtered.filter(x => x.t === topic);
+      if (q) {
+        filtered = filtered.filter(x =>
+          x.id.toLowerCase().includes(q) ||
+          x.t.toLowerCase().includes(q) ||
+          x.prompt.toLowerCase().includes(q) ||
+          x.fix.toLowerCase().includes(q) ||
+          String(x.n) === q
+        );
+      }
+      page = 1;
+      render();
+    }
+
+    function render() {
+      const total = filtered.length;
+      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (page > pages) page = pages;
+      const start = (page - 1) * PAGE_SIZE;
+      const slice = filtered.slice(start, start + PAGE_SIZE);
+
+      const info = total
+        ? `Mostrando ${start + 1}–${Math.min(start + PAGE_SIZE, total)} de ${total} gráficos`
+        : 'Sin resultados para este filtro.';
+      document.getElementById('resultInfo').textContent = info;
+      document.getElementById('resultInfoBottom').textContent = info;
+      document.getElementById('pageInfo').textContent = `${page} / ${pages}`;
+      document.getElementById('pageInfo2').textContent = `${page} / ${pages}`;
+      for (const id of ['prevBtn', 'prevBtn2']) document.getElementById(id).disabled = page <= 1;
+      for (const id of ['nextBtn', 'nextBtn2']) document.getElementById(id).disabled = page >= pages;
+
+      const list = document.getElementById('list');
+      if (!slice.length) {
+        list.innerHTML = '<div class="loading">No hay gráficos que coincidan con la búsqueda.</div>';
+        return;
+      }
+      list.innerHTML = slice.map(item => `
+        <article class="card">
+          <div class="card-hdr">
+            <span class="badge b-num">#${item.n}</span>
+            <span class="badge b-id">${esc(item.id)}</span>
+            <span class="badge ${item.s === 'fis' ? 'b-fis' : 'b-mat'}">${item.s === 'fis' ? 'Física' : 'Matemática'}</span>
+            <span class="badge b-topic">${esc(item.t)}</span>
+            <span class="b-bank">${esc(item.bank)}</span>
+          </div>
+          <div class="prompt">${esc(item.prompt)}</div>
+          <div class="fix-note"><strong>Mejora científica aplicada:</strong> ${esc(item.fix)}</div>
+          <div class="compare">
+            <div class="pane before">
+              <div class="pane-hdr">Antes (Original)</div>
+              <div class="svg-stage">${scopeBeforeSvg(item.beforeSvg, item.n)}</div>
+            </div>
+            <div class="pane after">
+              <div class="pane-hdr">Después (Científico · TikZ/GeoGebra)</div>
+              <div class="svg-stage">${item.afterSvg}</div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function goPage(delta) {
+      page += delta;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        applyFilters();
+      });
+    });
+    document.getElementById('topicFilter').addEventListener('change', applyFilters);
+    document.getElementById('searchBox').addEventListener('input', applyFilters);
+    document.getElementById('prevBtn').addEventListener('click', () => goPage(-1));
+    document.getElementById('nextBtn').addEventListener('click', () => goPage(1));
+    document.getElementById('prevBtn2').addEventListener('click', () => goPage(-1));
+    document.getElementById('nextBtn2').addEventListener('click', () => goPage(1));
+
+    fetch('./svg-review-batch1.json')
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(data => {
+        allItems = data;
+        const counts = new Map();
+        for (const x of data) counts.set(x.t, (counts.get(x.t) || 0) + 1);
+        const sel = document.getElementById('topicFilter');
+        [...counts.entries()].sort((a, b) => b[1] - a[1]).forEach(([t, c]) => {
+          const opt = document.createElement('option');
+          opt.value = t;
+          opt.textContent = `${t} (${c})`;
+          sel.appendChild(opt);
+        });
+        applyFilters();
+      })
+      .catch(err => {
+        document.getElementById('list').innerHTML = `<div class="loading">Error cargando lote 1: ${esc(err.message)}</div>`;
+      });
+  </script>
+</body>
+</html>

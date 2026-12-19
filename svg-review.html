@@ -127,16 +127,16 @@
     <div class="wrap">
       <div class="hdr-top">
         <div>
-          <h1>Revisión Científica de Gráficos SVG — Lote 1 (1–500)</h1>
-          <p class="sub">Comparativa Antes vs. Después · Auditoría automática (DOM bounding-box) + revisión individual de los primeros 500 gráficos del banco activo</p>
+          <h1>Revisión Científica de Gráficos SVG — App Completa (Lotes 1 y 2)</h1>
+          <p class="sub">Comparativa Antes vs. Después · 0 caracteres tofu (□) · 0 placeholders Lehmann · 0 escapes LaTeX crudos · 0 desbordamientos DOM en Chromium</p>
         </div>
         <a class="back-link" href="/">← Volver al Simulador</a>
       </div>
       <div class="stats">
-        <span class="pill">500 gráficos auditados (Lote 1 / 3)</span>
-        <span class="pill">183 Física · 317 Matemática</span>
-        <span class="pill">388 guia-bank-1000 + 112 guia-bank-mat-1500</span>
-        <span class="pill ok">✓ 0 desbordamientos DOM en Chromium</span>
+        <span class="pill">900 SVGs activos auditados en toda la app</span>
+        <span class="pill">Lote 1: 500 (183 Fís · 317 Mat)</span>
+        <span class="pill">Lote 2: 227 correcciones (Difícil/Experto + Mat-1500)</span>
+        <span class="pill ok">✓ 0 tofu · 0 Lehmann · 0 desbordamientos DOM</span>
       </div>
     </div>
   </header>
@@ -144,7 +144,8 @@
   <div class="controls">
     <div class="wrap ctrl-row">
       <button class="tab active" data-mode="featured">Destacados (errores críticos)</button>
-      <button class="tab" data-mode="all">Todos (500)</button>
+      <button class="tab" data-mode="all">Lote 1 (500)</button>
+      <button class="tab" data-mode="batch2">Lote 2 (227)</button>
       <button class="tab" data-mode="fis">Física (183)</button>
       <button class="tab" data-mode="mat">Matemática (317)</button>
       <select id="topicFilter" aria-label="Filtrar por tema">
@@ -186,6 +187,7 @@
     ];
     const PAGE_SIZE = 20;
     let allItems = [];
+    let batch2Items = [];
     let filtered = [];
     let mode = 'featured';
     let page = 1;
@@ -214,6 +216,8 @@
       if (mode === 'featured') {
         const byId = new Map(allItems.map(x => [x.id, x]));
         filtered = FEATURED_IDS.map(id => byId.get(id)).filter(Boolean);
+      } else if (mode === 'batch2') {
+        filtered = batch2Items.slice();
       } else {
         filtered = allItems.filter(x => {
           if (mode === 'fis' && x.s !== 'fis') return false;
@@ -303,12 +307,15 @@
     document.getElementById('prevBtn2').addEventListener('click', () => goPage(-1));
     document.getElementById('nextBtn2').addEventListener('click', () => goPage(1));
 
-    fetch('./svg-review-batch1.json')
-      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(data => {
+    Promise.all([
+      fetch('./svg-review-batch1.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('./svg-review-batch2.json').then(r => r.ok ? r.json() : []).catch(() => [])
+    ])
+      .then(([data, b2]) => {
         allItems = data;
+        batch2Items = b2;
         const counts = new Map();
-        for (const x of data) counts.set(x.t, (counts.get(x.t) || 0) + 1);
+        for (const x of [...data, ...b2]) counts.set(x.t, (counts.get(x.t) || 0) + 1);
         const sel = document.getElementById('topicFilter');
         [...counts.entries()].sort((a, b) => b[1] - a[1]).forEach(([t, c]) => {
           const opt = document.createElement('option');
@@ -319,7 +326,7 @@
         applyFilters();
       })
       .catch(err => {
-        document.getElementById('list').innerHTML = `<div class="loading">Error cargando lote 1: ${esc(err.message)}</div>`;
+        document.getElementById('list').innerHTML = `<div class="loading">Error cargando lotes: ${esc(err.message)}</div>`;
       });
   </script>
 </body>

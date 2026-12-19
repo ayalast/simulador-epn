@@ -56,9 +56,24 @@ function markerDef(id, color) {
     `<path d="M 1 1.6 L 8.8 5 L 1 8.4 z" fill="${color}"/></marker>`;
 }
 
+const SUB_MAP = {
+  '₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9',
+  'ₐ':'a','ₑ':'e','ₕ':'h','ᵢ':'i','ⱼ':'j','ₖ':'k','ₗ':'l','ₘ':'m','ₙ':'n','ₒ':'o',
+  'ₚ':'p','ᵣ':'r','ₛ':'s','ₜ':'t','ᵤ':'u','ᵥ':'v','ₓ':'x','ᵧ':'y'
+};
+const SUB_RE = new RegExp('([' + Object.keys(SUB_MAP).join('') + ']+)', 'g');
+
+function normalizeText(text) {
+  // Strip any combining arrow/diacritic (e.g. U+20D7) that renders as tofu boxes on Windows,
+  // and convert Unicode subscripts to _{sub} for universal crisp SVG <tspan> rendering.
+  return String(text)
+    .replace(/[\u0300-\u036F\u20D0-\u20FF]/g, '')
+    .replace(SUB_RE, m => '_{' + [...m].map(c => SUB_MAP[c] || c).join('') + '}');
+}
+
 function richText(text) {
   // Convert _{sub} and _x into crisp SVG <tspan> subscripts while escaping XML safely
-  const raw = String(text);
+  const raw = normalizeText(text);
   let out = '';
   let i = 0;
   while (i < raw.length) {
@@ -81,7 +96,7 @@ function richText(text) {
 }
 
 function visibleLen(text) {
-  return String(text).replace(/_\{([^}]+)\}/g, '$1').replace(/_([a-zA-Z0-9])/g, '$1').length;
+  return normalizeText(text).replace(/_\{([^}]+)\}/g, '$1').replace(/_([a-zA-Z0-9])/g, '$1').length;
 }
 
 export function txt(x, y, text, opts = {}) {
@@ -193,8 +208,8 @@ export function svgVector2D(uid, vx, vy) {
     `<circle cx="${ox}" cy="${oy}" r="3.2" fill="${C.ink}"/>` +
     txt((ox + px) / 2, oy + 20, `vₓ = ${vx}`, { fill: C.blue, size: 12.5 }) +
     txt(ox - 10, (oy + py) / 2 + 4, `vᵧ = ${vy}`, { fill: C.emerald, size: 12.5, anchor: 'end' }) +
-    txt((ox + px) / 2 - 14, (oy + py) / 2 - 14, '|v⃗| = ?', { fill: C.red, size: 13, weight: '700' }) +
-    badge(262, 42, `v⃗ = (${vx}, ${vy})`, '#fef2f2', '#fecaca', C.red);
+    txt((ox + px) / 2 - 14, (oy + py) / 2 - 14, '|v| = ?', { fill: C.red, size: 13, weight: '700' }) +
+    badge(262, 42, `v = (${vx}, ${vy})`, '#fef2f2', '#fecaca', C.red);
   return wrapSvg(uid, `Vector de componentes vx=${vx} y vy=${vy}`, body);
 }
 
@@ -240,7 +255,7 @@ export function svgEquilibriumTrafficLight(uid, weightN = 100, thetaDeg = 30) {
     txt(nx - 22, ny - 46, `${thetaDeg}°`, { fill: C.amber, size: 12, weight: '700' }) +
     txt(nx + 22, ny - 46, `${thetaDeg}°`, { fill: C.amber, size: 12, weight: '700' }) +
     txt(nx + 12, 246, `W = ${weightN} N`, { fill: C.red, size: 13, weight: '700', anchor: 'start' }) +
-    badge(200, 282, 'Equilibrio estático: ΣF⃗ = 0  ⇒  2T·cos(θ) = W', '#eff6ff', '#bfdbfe', C.blue, 'middle');
+    badge(200, 282, 'Equilibrio estático: ΣF = 0  ⇒  2T·cos(θ) = W', '#eff6ff', '#bfdbfe', C.blue, 'middle');
   return wrapSvg(uid, `Diagrama de cuerpo libre en equilibrio con W=${weightN} N y ángulo ${thetaDeg} grados`, body);
 }
 
@@ -304,7 +319,7 @@ export function svgFreeFall(uid, h, g = 10) {
     `<circle cx="${bx}" cy="${botY - 11}" r="10" fill="none" stroke="${C.blue}" stroke-width="1.4" stroke-dasharray="3,3" opacity="0.65"/>` +
     // Gravity vector
     `<line x1="115" y1="118" x2="115" y2="184" stroke="${C.red}" stroke-width="2.8" marker-end="url(#arr-red-${p})"/>` +
-    txt(104, 154, `g⃗ = ${g} m/s²`, { fill: C.red, size: 12, weight: '700', anchor: 'end' }) +
+    txt(104, 154, `g = ${g} m/s²`, { fill: C.red, size: 12, weight: '700', anchor: 'end' }) +
     // Height dimension arrow
     `<line x1="276" y1="${topY + 4}" x2="276" y2="${botY - 4}" stroke="${C.emerald}" stroke-width="2" marker-start="url(#arr-em-${p})" marker-end="url(#arr-em-${p})"/>` +
     txt(288, (topY + botY) / 2 + 4, `h = ${h} m`, { fill: C.emerald, size: 13.5, weight: '700', anchor: 'start' }) +
@@ -371,15 +386,15 @@ export function svgNewton2Block(uid, m, a) {
     // Normal & Weight (balanced)
     `<line x1="${cx}" y1="${by}" x2="${cx}" y2="${by - 62}" stroke="${C.emerald}" stroke-width="2.6" marker-end="url(#arr-em-${p})"/>` +
     `<line x1="${cx}" y1="${floorY}" x2="${cx}" y2="${floorY + 56}" stroke="${C.slate}" stroke-width="2.6" marker-end="url(#arr-ink-${p})"/>` +
-    txt(cx + 12, by - 46, 'N⃗', { fill: C.emerald, size: 13, weight: '700', anchor: 'start' }) +
-    txt(cx + 12, floorY + 46, 'm·g⃗', { fill: C.slate, size: 12.5, weight: '700', anchor: 'start' }) +
+    txt(cx + 12, by - 46, 'N', { fill: C.emerald, size: 13, weight: '700', anchor: 'start' }) +
+    txt(cx + 12, floorY + 46, 'm·g', { fill: C.slate, size: 12.5, weight: '700', anchor: 'start' }) +
     // Net force vector
     `<line x1="${bx + bw}" y1="${cy}" x2="${bx + bw + 96}" y2="${cy}" stroke="${C.red}" stroke-width="3.2" marker-end="url(#arr-red-${p})"/>` +
-    txt(bx + bw + 52, cy - 12, 'F⃗ₙₑₜₐ = ?', { fill: C.red, size: 13.5, weight: '700' }) +
+    txt(bx + bw + 52, cy - 12, 'Fₙₑₜₐ = ?', { fill: C.red, size: 13.5, weight: '700' }) +
     // Acceleration arrow above
     `<line x1="${bx + 6}" y1="${by - 78}" x2="${bx + bw + 48}" y2="${by - 78}" stroke="${C.amber}" stroke-width="2.6" marker-end="url(#arr-amb-${p})"/>` +
-    txt(bx + bw / 2 + 24, by - 88, `a⃗ = ${a} m/s²`, { fill: C.amber, size: 13, weight: '700' }) +
-    badge(200, 282, '2.ª Ley de Newton: ΣF⃗ = m · a⃗', '#fef2f2', '#fecaca', C.red, 'middle');
+    txt(bx + bw / 2 + 24, by - 88, `a = ${a} m/s²`, { fill: C.amber, size: 13, weight: '700' }) +
+    badge(200, 282, '2.ª Ley de Newton: ΣF = m · a', '#fef2f2', '#fecaca', C.red, 'middle');
   return wrapSvg(uid, `Diagrama de cuerpo libre segunda ley de Newton m=${m} kg, a=${a} m/s²`, body);
 }
 
@@ -418,13 +433,13 @@ export function svgInclinedPlane(uid, m, thetaDeg, mu) {
     `<text x="0" y="5" text-anchor="middle" font-size="11.5" font-weight="700" font-family="${FONT_UI}" fill="${C.ink}">${m} kg</text></g>` +
     // Normal vector N (perpendicular to slope)
     `<line x1="${fmt(cx)}" y1="${fmt(cy)}" x2="${fmt(cx + nx * nLen)}" y2="${fmt(cy + ny * nLen)}" stroke="${C.emerald}" stroke-width="2.8" marker-end="url(#arr-em-${p})"/>` +
-    txt(cx + nx * (nLen + 14), cy + ny * (nLen + 10), 'N⃗', { fill: C.emerald, size: 13.5, weight: '700' }) +
+    txt(cx + nx * (nLen + 14), cy + ny * (nLen + 10), 'N', { fill: C.emerald, size: 13.5, weight: '700' }) +
     // Friction vector f_k (up the slope opposing slide)
     `<line x1="${fmt(cx)}" y1="${fmt(cy)}" x2="${fmt(cx + sx * fLen)}" y2="${fmt(cy + sy * fLen)}" stroke="${C.amber}" stroke-width="2.8" marker-end="url(#arr-amb-${p})"/>` +
     txt(cx + sx * (fLen + 10), cy + sy * (fLen + 10) - 8, `fₖ = μN`, { fill: C.amber, size: 12, weight: '700', anchor: 'start' }) +
     // Weight vector mg (strictly vertical downward)
     `<line x1="${fmt(cx)}" y1="${fmt(cy)}" x2="${fmt(cx)}" y2="${fmt(cy + mgLen)}" stroke="${C.red}" stroke-width="2.8" marker-end="url(#arr-red-${p})"/>` +
-    txt(cx + 10, cy + mgLen - 4, 'm·g⃗', { fill: C.red, size: 12.5, weight: '700', anchor: 'start' }) +
+    txt(cx + 10, cy + mgLen - 4, 'm·g', { fill: C.red, size: 12.5, weight: '700', anchor: 'start' }) +
     // Dashed mg·cosθ component reference
     `<line x1="${fmt(cx)}" y1="${fmt(cy)}" x2="${fmt(cx - nx * 56)}" y2="${fmt(cy - ny * 56)}" stroke="${C.muted}" stroke-width="1.3" stroke-dasharray="4,3"/>` +
     badge(18, 38, `m = ${m} kg  ·  θ = ${thetaDeg}°  ·  μ = ${mu}`, '#fffbeb', '#fde68a', C.amber, 'start');
@@ -445,16 +460,16 @@ export function svgNewton3ActionReaction(uid) {
     txt(292, 186, 'Nadador (A)', { fill: C.blue, size: 12.5, weight: '700' }) +
     // Action vector: Nadador -> Agua (leftward)
     `<line x1="160" y1="112" x2="72" y2="112" stroke="${C.red}" stroke-width="3.2" marker-end="url(#arr-red-${p})"/>` +
-    txt(116, 98, 'F⃗_{A→B} (Acción)', { fill: C.red, size: 12, weight: '700' }) +
+    txt(116, 98, 'F_{A→B} (Acción)', { fill: C.red, size: 12, weight: '700' }) +
     txt(116, 128, 'empuja agua atrás', { fill: C.slate, size: 10.5 }) +
     // Reaction vector: Agua -> Nadador (rightward, equal length)
     `<line x1="240" y1="112" x2="328" y2="112" stroke="${C.emerald}" stroke-width="3.2" marker-end="url(#arr-em-${p})"/>` +
-    txt(284, 98, 'F⃗_{B→A} (Reacción)', { fill: C.emerald, size: 12, weight: '700' }) +
+    txt(284, 98, 'F_{B→A} (Reacción)', { fill: C.emerald, size: 12, weight: '700' }) +
     txt(284, 128, 'impulsa nadador adelante', { fill: C.slate, size: 10.5 }) +
     // Equal & opposite center divider
     `<line x1="200" y1="78" x2="200" y2="214" stroke="${C.muted}" stroke-width="1.2" stroke-dasharray="4,4"/>` +
     badge(200, 44, '3.ª Ley de Newton: Par Acción–Reacción', '#f8fafc', '#cbd5e1', C.ink, 'middle') +
-    badge(200, 268, 'F⃗_{A→B} = −F⃗_{B→A}  (misma magnitud, distinto cuerpo)', '#ecfdf5', '#a7f3d0', C.emerald, 'middle');
+    badge(200, 268, 'F_{A→B} = −F_{B→A}  (misma magnitud, distinto cuerpo)', '#ecfdf5', '#a7f3d0', C.emerald, 'middle');
   return wrapSvg(uid, 'Tercera ley de Newton: par acción-reacción entre nadador y agua', body);
 }
 
@@ -482,10 +497,10 @@ export function svgMCU(uid, r, v) {
     rightAngle(px, py, -rx, -ry, tx, ty, 10, C.slate) +
     // Centripetal acceleration inward
     `<line x1="${fmt(px)}" y1="${fmt(py)}" x2="${fmt(px - rx * acLen)}" y2="${fmt(py - ry * acLen)}" stroke="${C.red}" stroke-width="3" marker-end="url(#arr-red-${p})"/>` +
-    txt(px - rx * (acLen + 8) - 6, py - ry * (acLen + 8) - 10, 'a⃗_c = ?', { fill: C.red, size: 12.5, weight: '700' }) +
+    txt(px - rx * (acLen + 8) - 6, py - ry * (acLen + 8) - 10, 'a_c = ?', { fill: C.red, size: 12.5, weight: '700' }) +
     // Tangential velocity
     `<line x1="${fmt(px)}" y1="${fmt(py)}" x2="${fmt(px + tx * vLen)}" y2="${fmt(py + ty * vLen)}" stroke="${C.emerald}" stroke-width="3" marker-end="url(#arr-em-${p})"/>` +
-    txt(px + tx * vLen + 10, py + ty * vLen - 4, `v⃗ = ${v} m/s`, { fill: C.emerald, size: 12.5, weight: '700', anchor: 'start' }) +
+    txt(px + tx * vLen + 10, py + ty * vLen - 4, `v = ${v} m/s`, { fill: C.emerald, size: 12.5, weight: '700', anchor: 'start' }) +
     // Particle
     `<circle cx="${fmt(px)}" cy="${fmt(py)}" r="6" fill="${C.blue}" stroke="#ffffff" stroke-width="1.8"/>` +
     badge(200, 282, `MCU: r = ${r} m  ·  v = ${v} m/s  ·  a_c = v² / r`, '#eff6ff', '#bfdbfe', C.blue, 'middle');

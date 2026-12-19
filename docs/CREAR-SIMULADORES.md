@@ -1,6 +1,6 @@
 # Cómo crear simuladores nuevos (EPN 2026-B)
 
-Guía para un agente (o humano) que llegue después. El código vive en `C:\simulador-epn`. La app es un SPA estático: `index.html` + `app.js` + bancos JS. Producción: Cloudflare Pages `https://simulador-epn.pages.dev`.
+Guía para un agente (o humano) que llegue después. El código vive en la raíz del repositorio (`simulador-epn`). La app es un SPA estático: `index.html` + `app.js` + bancos JS. Producción: Cloudflare Pages `https://simulador-epn.pages.dev`.
 
 Lee también `AGENTS.md` (anti-overfitting) antes de añadir un banco.
 
@@ -177,13 +177,17 @@ Solo aquí las pastillas son válidas.
 
 El sitio que ve Bryan es la **Production** de Pages, rama **`main`**. Un deploy a `production` o `preview` no actualiza `simulador-epn.pages.dev`.
 
+- **Auto-deploy (preferido):** cada `git push origin main` ejecuta `.github/workflows/deploy-pages.yml` (`node scripts/sync-public.mjs` + `wrangler pages deploy public --project-name=simulador-epn --branch=main`).
+- **Deploy manual desde cualquier PC con credenciales de Wrangler:**
+
 ```bash
-cd C:\simulador-epn
+cd simulador-epn
+npm run smoke:all
 node scripts/sync-public.mjs
 npx wrangler pages deploy public --project-name=simulador-epn --branch=main --commit-dirty=true
 ```
 
-`npm run deploy` corre smokes primero; si `smoke-math-prose.mjs` u otro falla por un error viejo, despliega con wrangler como arriba y avisa.
+`npm run deploy` corre `npm run predeploy` (las 6 pruebas smoke) primero y luego despliega.
 
 Tras el deploy: hard refresh (Ctrl+F5). Si “no veo lo nuevo”, casi siempre es caché o deploy a la rama equivocada.
 

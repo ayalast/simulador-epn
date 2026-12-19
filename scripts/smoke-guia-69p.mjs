@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import { fileURLToPath } from 'url';
 
-const baseDir = 'C:\\simulador-epn';
+const baseDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bank69Path = path.join(baseDir, 'guia-bank-69.js');
 
 if (!fs.existsSync(bank69Path)) {

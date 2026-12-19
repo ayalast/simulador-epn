@@ -1,10 +1,18 @@
 # AGENTS.md — Directivas Permanentes del Proyecto EPN 2026-B
 
-Para **crear un simulador nuevo** (banco, curso, figuras, home, deploy) lee primero:
+Antes de modificar el proyecto o continuar trabajo en otra PC:
+1. Lee `README.md` (arquitectura, comandos, estructura y deploy).
+2. Lee `docs/ESTADO-PROYECTO.md` (estado actual verificado, pruebas y notas de traspaso).
+3. Para **crear un simulador nuevo** (banco, curso, figuras, home, deploy) lee `docs/CREAR-SIMULADORES.md`.
 
-`docs/CREAR-SIMULADORES.md`
+## Higiene del Repositorio y Verificación
 
-## Principo Fundamental: Anti-Overfitting y Generalización Conceptual
+- **No commitear basura de sesión:** capturas (`screenshot_*.png`, `study_screenshot_*.png`, `capturas_*/`), carpetas `tmp*`, `__pycache__/`, `*.pyc`, reportes `audit_*`, `public/`, ni material pesado/privado (`material-local/`, `_por_borrar/`).
+- **Verificación obligatoria antes de push a `main`:** corre `npm run smoke:all` y `npm run sync`.
+- **Deploy automático:** hacer `git push origin main` dispara `.github/workflows/deploy-pages.yml` y publica `public/` en Cloudflare Pages (`https://simulador-epn.pages.dev`).
+- **Portabilidad:** evita rutas absolutas tipo `C:\...` en scripts, pruebas y documentación compartida.
+
+## Principio Fundamental: Anti-Overfitting y Generalización Conceptual
 
 > **Mandato del Proyecto**: Todo módulo, cuestionario, simulador o taller especializado (existente o que se construya en el futuro) debe implementar controles estrictos para **evitar el Overfitting** (memorización repetitiva de preguntas estáticas) y **priorizar la Generalización Conceptual** en la mente del estudiante.
 

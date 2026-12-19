@@ -11,6 +11,17 @@ temp_*
 .playwright-mcp/
 .recovery-live/
 
+# Material local y cuarentena (no se suben a GitHub)
+material-local/
+_por_borrar/
+
+# Caché de Python y capturas/dumps locales
+__pycache__/
+*.pyc
+tmp_epnstudy/
+screenshot_*.png
+study_screenshot_*.png
+
 # Cloudflare / Wrangler
 .wrangler/
 .dev.vars

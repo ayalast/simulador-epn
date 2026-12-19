@@ -483,6 +483,84 @@ function selectPracticeAnswer(qId, optIdx, correctAns) {
   triggerMath();
 }
 
+function escapeHtmlFallback(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatLatexFallback(expr) {
+  let s = escapeHtmlFallback(expr);
+  // Recursively handle simple \frac{a}{b}, \sqrt{a}, \text{a}
+  for (let pass = 0; pass < 3; pass++) {
+    s = s.replace(/\\text\{([^{}]*)\}/g, '$1')
+         .replace(/\\mathrm\{([^{}]*)\}/g, '$1')
+         .replace(/\\mathbf\{([^{}]*)\}/g, '<strong>$1</strong>')
+         .replace(/\\vec\{([^{}]*)\}/g, '$1&#8407;')
+         .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)')
+         .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
+  }
+  const map = {
+    '\\cdot': '·', '\\times': '×', '\\div': '÷', '\\pm': '±', '\\mp': '∓',
+    '\\le': '≤', '\\leq': '≤', '\\ge': '≥', '\\geq': '≥', '\\neq': '≠', '\\ne': '≠',
+    '\\approx': '≈', '\\equiv': '≡', '\\infty': '∞', '\\to': '→', '\\rightarrow': '→',
+    '\\leftarrow': '←', '\\leftrightarrow': '↔', '\\Rightarrow': '⇒', '\\degree': '°',
+    '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\Delta': 'Δ',
+    '\\theta': 'θ', '\\lambda': 'λ', '\\mu': 'μ', '\\pi': 'π', '\\rho': 'ρ',
+    '\\sigma': 'σ', '\\Sigma': 'Σ', '\\tau': 'τ', '\\phi': 'φ', '\\omega': 'ω', '\\Omega': 'Ω',
+    '\\sin': 'sen', '\\cos': 'cos', '\\tan': 'tan', '\\log': 'log', '\\ln': 'ln',
+    '\\left': '', '\\right': '', '\\,': ' ', '\\;': ' ', '\\quad': '  '
+  };
+  Object.keys(map).forEach(k => { s = s.split(k).join(map[k]); });
+  s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>')
+       .replace(/\^([0-9a-zA-Z+\-])/g, '<sup>$1</sup>')
+       .replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>')
+       .replace(/_([0-9a-zA-Z])/g, '<sub>$1</sub>')
+       .replace(/[{}]/g, '');
+  return s;
+}
+
+function renderMathFallback(rootEl) {
+  if (!rootEl) return;
+  const targets = rootEl.querySelectorAll('#topic-detail-card, #sidebar-variables-container, #practice-card-container, #hero-title, #hero-lead');
+  const mathRe = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
+  const skipTags = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, TEXTAREA: 1 };
+  targets.forEach(el => {
+    if (!el) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    const textNodes = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || node.nodeValue.indexOf('$') < 0) continue;
+      const p = node.parentElement;
+      if (!p || skipTags[p.tagName] || p.closest('[data-math-fallback="1"], .katex')) continue;
+      textNodes.push(node);
+    }
+    textNodes.forEach(tn => {
+      const val = tn.nodeValue;
+      mathRe.lastIndex = 0;
+      if (!mathRe.test(val)) return;
+      mathRe.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0, m;
+      while ((m = mathRe.exec(val)) !== null) {
+        if (m.index > last) frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+        const raw = m[0];
+        const isDisplay = raw.startsWith('$$') && raw.endsWith('$$');
+        const inner = isDisplay ? raw.slice(2, -2) : raw.slice(1, -1);
+        const span = document.createElement('span');
+        span.setAttribute('data-math-fallback', '1');
+        span.className = isDisplay ? 'math-fallback-block' : 'math-fallback-inline';
+        span.style.fontFamily = 'Georgia, serif';
+        span.style.fontStyle = 'italic';
+        span.innerHTML = formatLatexFallback(inner);
+        frag.appendChild(span);
+        last = m.index + raw.length;
+      }
+      if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+      if (tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+    });
+  });
+}
+
 function triggerMath() {
   setTimeout(() => {
     if (window.renderMathInElement) {
@@ -493,6 +571,8 @@ function triggerMath() {
         ],
         throwOnError: false
       });
+    } else {
+      renderMathFallback(document.body);
     }
   }, 60);
 }

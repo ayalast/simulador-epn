@@ -1529,7 +1529,7 @@ window.BANK = {
     "q": "La función $f(x)=|x|+|x-2|$ cumple $f(x)ge 2$ para todo $x$. Por tanto $f(x)<2$ tiene conjunto solución:",
     "o": [
       "$]0,2[$",
-      "$\u000barnothing$",
+      "$\\varnothing$",
       "$[0,2]$",
       "$mathbb{R}$"
     ],
@@ -1921,7 +1921,7 @@ window.BANK = {
       "$xge 2$",
       "$xle -1$",
       "$xin[-1,2]$",
-      "$\u000barnothing$"
+      "$\\varnothing$"
     ],
     "a": 0,
     "s": "Para $xge 2$: $(x+1)-(x-2)=3$, identidad verdadera. Para $xle -1$: $-(x+1)-(-(x-2))=-3\neq 3$. En $(-1,2)$ se obtiene una ecuación lineal que no cumple. Así, $xge 2$."

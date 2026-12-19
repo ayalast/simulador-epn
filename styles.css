@@ -437,3 +437,6 @@ sub.msub{font-size:.72em;vertical-align:-.28em;line-height:0}
 .mjx-mat-brace{font-size:1.8em;line-height:1;color:#0e2a47;font-family:serif}
 .mjx-mat-table{border-collapse:collapse;margin:0 2px}
 .mjx-mat-cell{padding:2px 6px;text-align:center}
+/* mobile-overflow-fix */
+html,body{max-width:100%;overflow-x:clip}
+@media(max-width:700px){.main .homehero{margin:-16px -16px 18px}.navbar{width:100%;max-width:100%;box-sizing:border-box}}

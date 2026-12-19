@@ -2,7 +2,7 @@
 <html lang="es" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EPN Estudio Hoy · Física, Química y Lenguaje</title>
   <meta name="description" content="Repaso intensivo de Física, Química y Lenguaje para el segundo día de admisión EPN.">
   <link rel="icon" href="assets/epn-study-logo.png">
@@ -15,7 +15,7 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
+    if (window.tailwind) { tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
@@ -24,7 +24,7 @@
           }
         }
       }
-    }
+    }; }
   </script>
 
   <!-- FontAwesome -->
@@ -45,7 +45,7 @@
       
       <!-- Brand Logo -->
       <a href="index.html" class="flex items-center gap-3.5 text-left group">
-        <img src="assets/epn-study-logo.png" alt="EPN Logo" class="h-8 w-8 object-contain">
+        <img src="assets/epn-study-logo.png" alt="EPN Logo" width="32" height="32" class="h-8 w-8 object-contain">
         <div>
           <span class="font-display block text-xl leading-none text-[#1f1a14] tracking-tight">EPN Estudio Hoy</span>
           <span class="mt-1 block text-[10px] font-extrabold uppercase tracking-[0.17em] text-[#6d7784]">Segundo día · repaso por reportes</span>

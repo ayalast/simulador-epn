@@ -48,6 +48,12 @@ body {
   color: var(--text-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* Offline fallback if Tailwind CDN fails to load */
+.hidden, [hidden] {
+  display: none;
 }
 
 .font-display {
@@ -142,3 +148,8 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #b39f88;
 }
+
+/* cdn-fallback-safeguards */
+html, body { max-width: 100%; overflow-x: hidden; }
+img[src*="epn-study-logo"] { width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain; }
+img { max-width: 100%; height: auto; }

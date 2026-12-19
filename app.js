@@ -155,6 +155,7 @@
   }
 
   var MATH_SPLIT_RE = /(\$\$[^$]*\$\$|\$[^$]+\$)/g;
+  var ESC_DOLLAR_TOKEN = '\uE000DOLLAR\uE001';
 
   function renderMathPart(p){
     if(p.indexOf('$$')===0 && p.lastIndexOf('$$')===p.length-2 && p.length>=4)
@@ -976,7 +977,10 @@ function saveActive(){
     if(!S.attempt.finished && !S.attempt.historic) localStorage.setItem(ACTIVE_KEY, JSON.stringify(serializeAttempt(S.attempt)));
   }catch(e){}
 }
-function clearActive(){ try{ localStorage.removeItem(ACTIVE_KEY); }catch(e){} }
+var ACTIVE_CLEARED_KEY = 'epn_active_cleared_v1';
+function getActiveClearedAt(){ try{ return Number(localStorage.getItem(ACTIVE_CLEARED_KEY) || 0) || 0; }catch(e){ return 0; } }
+function markActiveCleared(ts){ try{ var v = Math.max(getActiveClearedAt(), Number(ts || Date.now())); localStorage.setItem(ACTIVE_CLEARED_KEY, String(v)); }catch(e){} }
+function clearActive(){ try{ localStorage.removeItem(ACTIVE_KEY); markActiveCleared(Date.now()); }catch(e){} }
 function loadActiveRaw(){ try{ var v=localStorage.getItem(ACTIVE_KEY); return v? JSON.parse(v):null; }catch(e){ return null; } }
 var SEENSET = {};
 ['mat','trig','ineq','fis','qui','len'].forEach(function(k){ SEEN[k] = SEEN[k]||[]; SEENSET[k] = {}; SEEN[k].forEach(function(i){ SEENSET[k][i]=1; }); });
@@ -1474,7 +1478,7 @@ function planBox(k){
   
   if(!qs){
     return '<div class="planbox"><b>Preguntas del próximo intento</b>'+
-      '<div class="hint">Se eligen automáticamente al empezar, repartidas entre todos los temas y sin repetir ninguna qué ya hayas visto. Puedes barajarlas o inspeccionarlas antes de empezar.</div>'+
+      '<div class="hint">Se eligen automáticamente al empezar, repartidas entre todos los temas y sin repetir ninguna que ya hayas visto. Puedes barajarlas o inspeccionarlas antes de empezar.</div>'+
       '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec mini" data-act="reshuffle" data-c="'+k+'">↻ Barajar preguntas del próximo simulador</button>'+adminBtnHtml+'</div></div>';
   }
   var by = {};
@@ -1693,6 +1697,24 @@ function attemptFromRecord(r){
       finished:true, limitMs:(r.min||45)*60000, historic:true, recId:r.id,
       isGuia1000:true, isProgrammedSim:true, simId:r.course, area:'guia'
     };
+  }
+  if(r.course === 'guia69'){
+    var raw69 = window.GUIA_BANK_69 || [];
+    var byN = {};
+    raw69.forEach(function(q){ if(q && q.n != null) byN[q.n] = q; });
+    var qs69 = [];
+    var ans69 = [];
+    (r.qs||[]).forEach(function(x, idx){
+      var q = (x && x.n != null ? byN[x.n] : null) || raw69[idx];
+      if(!q) return;
+      var src = { t:q.t, q:q.prompt, o:q.opts, a:q.ans, e:q.exp, ch:q.ch, maths:q.maths||[], imgs:q.imgs||[], __s:q.s, n:q.n, d:'intermedio' };
+      qs69.push({src:src, order:src.o.map(function(_,ix){return ix;}), subj:q.s});
+      ans69.push(x && x.sel != null ? x.sel : null);
+    });
+    if(!qs69.length) return null;
+    return {course:'guia69', level:r.level||'oficial', area:'guia', qs:qs69, ans:ans69,
+            flags:qs69.map(function(){return false;}), cur:0, start:new Date(r.ts), end:new Date(r.ts + (r.durMs||0)),
+            finished:true, limitMs:(r.min||90)*60000, historic:true, recId:r.id, isGuia69:true};
   }
   if(GUIA_COURSES.indexOf(r.course)>=0){
     var bank1000 = window.GUIA_BANK_1000||{mat:[],fis:[],qui:[],len:[]};
@@ -1950,10 +1972,10 @@ var METHODS = [
   st:['**Detecta las leyes de exponentes** qué intervienen.',
       '**Misma base:** al multiplicar se suman exponentes ($a^{m}a^{n}=a^{m+n}$) y al dividir se restan ($a^{m}/a^{n}=a^{m-n}$).',
       '**Potencia de potencia:** se multiplican los exponentes, $(a^{m})^{n}=a^{mn}$.',
-      '**Exponente negativo** significa reciproco: $a^{-n}=1/a^{n}$; y todo número (no nulo) elevado a $0$ vale $1$.',
-      '**Si hay sumas de potencias**, factoriza la potencia mas pequeña en lugar de intentar sumar exponentes.']},
+      '**Exponente negativo** significa recíproco: $a^{-n}=1/a^{n}$; y todo número (no nulo) elevado a $0$ vale $1$.',
+      '**Si hay sumas de potencias**, factoriza la potencia más pequeña en lugar de intentar sumar exponentes.']},
  {k:'mat', re:/racionalizar/i, h:'Radicales',
-  st:['**Identifica el radical del denominador**: hay qué eliminarlo sin cambiar el valor de la expresion.',
+  st:['**Identifica el radical del denominador**: hay qué eliminarlo sin cambiar el valor de la expresión.',
       '**Si el denominador es $\\sqrt{a}$**, multiplica numerador y denominador por $\\sqrt{a}$.',
       '**Si es un binomio $a+\\sqrt{b}$**, multiplica por su **conjugado** $a-\\sqrt{b}$ para usar $(x+y)(x-y)=x^{2}-y^{2}$.',
       '**Opera y simplifica** el resultado; el denominador queda sin raíces.']},
@@ -1968,7 +1990,7 @@ var METHODS = [
       '**Diferencia de cuadrados:** $a^{2}-b^{2}=(a+b)(a-b)$.',
       '**Trinomio $x^{2}+bx+c$:** busca dos números qué **multiplicados den $c$ y sumados den $b$**.',
       '**Trinomio $ax^{2}+bx+c$:** usa el método del aspa o multiplica y divide por $a$.',
-      '**Comprueba** multiplicando los factores: debes recuperar la expresion original.']},
+      '**Comprueba** multiplicando los factores: debes recuperar la expresión original.']},
  {k:'mat', re:/residuo de dividir/i, h:'residuo',
   st:['**Reconoce el teorema del residuo:** al dividir $P(x)$ entre $(x-c)$ el residuo es $P(c)$.',
       '**Despeja el valor de $c$** del divisor: en $(x-3)$ es $c=3$; en $(x+3)$ es $c=-3$.',
@@ -1985,19 +2007,19 @@ var METHODS = [
       '**Reduce términos semejantes** y **despeja** dividiendo por el coeficiente de $x$.',
       '**Verifica** sustituyendo el valor obtenido en la ecuación original.']},
  {k:'mat', re:/En el sistema|cuestan \$/i, h:'Sistemas',
-  st:['**Traduce el enunciado a dos ecuaciones** definiendo claramente las incognitas (por ejemplo $x$ = precio de un esfero).',
-      '**Elige método:** sustitucion si una variable esta despejada, **eliminacion** si los coeficientes se pueden igualar, o igualacion.',
-      '**Elimina una variable** multiplicando una ecuacion por el numero adecuado y sumando o restando.',
-      '**Halla la primera incognita** y sustituyela en cualquier ecuacion para obtener la segunda.',
+  st:['**Traduce el enunciado a dos ecuaciones** definiendo claramente las incógnitas (por ejemplo $x$ = precio de un esfero).',
+      '**Elige método:** sustitución si una variable está despejada, **eliminación** si los coeficientes se pueden igualar, o igualación.',
+      '**Elimina una variable** multiplicando una ecuación por el número adecuado y sumando o restando.',
+      '**Halla la primera incógnita** y sustitúyela en cualquier ecuación para obtener la segunda.',
       '**Comprueba** que el par $(x,y)$ satisface **las dos** ecuaciones.']},
  {k:'mat', re:/discriminante/i, h:'segundo grado',
-  st:['**Escribe la ecuacion en la forma $ax^{2}+bx+c=0$** e identifica $a$, $b$ y $c$ con sus signos.',
+  st:['**Escribe la ecuación en la forma $ax^{2}+bx+c=0$** e identifica $a$, $b$ y $c$ con sus signos.',
       '**Aplica $\\Delta=b^{2}-4ac$**, cuidando que $b^{2}$ siempre es positivo.',
-      '**Interpreta:** $\\Delta>0$ dos raices reales distintas, $\\Delta=0$ una raiz doble, $\\Delta<0$ sin solución real.']},
+      '**Interpreta:** $\\Delta>0$ dos raíces reales distintas, $\\Delta=0$ una raíz doble, $\\Delta<0$ sin solución real.']},
  {k:'mat', re:/raíces de|soluciones de la ecuación \$x\^/i, h:'segundo grado',
   st:['**Ordena la ecuación** cómo $ax^{2}+bx+c=0$.',
-      '**Intenta factorizar primero** (dos números qué sumen $b$ y multipliquen $c$ si $a=1$): es mas rapido qué la formula.',
-      '**Si no factoriza, usa la formula** $x=\\dfrac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}$.',
+      '**Intenta factorizar primero** (dos números que sumen $b$ y multipliquen $c$ si $a=1$): es más rápido que la fórmula.',
+      '**Si no factoriza, usa la fórmula** $x=\\dfrac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}$.',
       '**Recuerda Vieta** para verificar o para preguntas de suma y producto: $x_{1}+x_{2}=-b/a$ y $x_{1}x_{2}=c/a$.',
       '**Verifica** sustituyendo al menos una raíz.']},
  {k:'mat', re:/conjunto solución de la inecuación \$\|x|conjunto solución de la ecuación \$\|x/i, h:'Valor absoluto',
@@ -2008,18 +2030,18 @@ var METHODS = [
       '**Despeja $x$** en cada caso y escribe la solución en notacion de intervalos.']},
  {k:'mat', re:/conjunto solución de \$x\^/i, h:'Inecuaciones',
   st:['**Pasa todo a un lado** para dejar la forma $ax^{2}+bx+c<0$ (o $>0$).',
-      '**Halla las raices** del trinomio: son los puntos que dividen la recta real.',
+      '**Halla las raíces** del trinomio: son los puntos que dividen la recta real.',
       '**Arma la tabla de signos** evaluando un punto de cada intervalo.',
       '**Selecciona los intervalos** con el signo pedido; usa corchetes solo si la desigualdad no es estricta.']},
  {k:'mat', re:/conjunto solución de/i, h:'Inecuaciones',
-  st:['**Trata la inecuacion como una ecuacion** para despejar $x$.',
-      '**Regla de oro:** al multiplicar o dividir por un numero **negativo** se **invierte** el sentido de la desigualdad.',
+  st:['**Trata la inecuacion como una ecuación** para despejar $x$.',
+      '**Regla de oro:** al multiplicar o dividir por un número **negativo** se **invierte** el sentido de la desigualdad.',
       '**Escribe el resultado como intervalo** y ubicalo en la recta real para comprobar.']},
  {k:'mat', re:/transversal|paralelas/i, h:'paralelas',
   st:['**Ubica el tipo de par de angulos:** correspondientes, alternos internos, alternos externos o conjugados.',
       '**Aplica la regla:** correspondientes y alternos son **iguales**; conjugados (colaterales) son **suplementarios** (suman $180^{\\circ}$).',
       '**Usa tambien** angulos opuestos por el vertice (iguales) y el par lineal (suman $180^{\\circ}$).',
-      '**Plantea la ecuacion** con esa relacion y despeja el angulo pedido.']},
+      '**Plantea la ecuación** con esa relacion y despeja el angulo pedido.']},
  {k:'mat', re:/congruentes/i, h:'Congruencia',
   st:['**Recuerda los criterios validos:** LLL, LAL, ALA, LAA y (en rectangulos) hipotenusa-cateto.',
       '**Verifica que el angulo este entre los lados** en el caso LAL: si no lo esta, no sirve.',
@@ -2027,9 +2049,9 @@ var METHODS = [
       '**Concluye** que los elementos correspondientes restantes tambien son congruentes.']},
  {k:'mat', re:/semejantes/i, h:'Semejanza',
   st:['**Comprueba la semejanza** por AA (dos angulos iguales), LAL o LLL proporcional.',
-      '**Escribe la proporcion** entre lados **homologos** (los que se oponen a angulos iguales).',
-      '**Halla la razon $k$** y multiplica o divide segun corresponda.',
-      '**Recuerda:** los perimetros van en razon $k$, pero las **areas van en razon $k^{2}$**.']},
+      '**Escribe la proporción** entre lados **homologos** (los que se oponen a angulos iguales).',
+      '**Halla la razón $k$** y multiplica o divide segun corresponda.',
+      '**Recuerda:** los perimetros van en razón $k$, pero las **areas van en razón $k^{2}$**.']},
  {k:'mat', re:/triángulo rectángulo/i, t:'Geometr', h:'Pitágoras',
   st:['**Identifica hipotenusa y catetos** (la hipotenusa siempre se opone al angulo recto).',
       '**Aplica $a^{2}+b^{2}=c^{2}$**, despejando el lado desconocido.',
@@ -2041,7 +2063,7 @@ var METHODS = [
       '**Eleva al cuadrado antes de sumar**: las diferencias negativas se vuelven positivas.',
       '**Simplifica el radical** si se puede.']},
  {k:'mat', re:/punto medio/i, h:'recta',
-  st:['**Usa la formula del punto medio:** $M=\\left(\\dfrac{x_{1}+x_{2}}{2},\\dfrac{y_{1}+y_{2}}{2}\\right)$.',
+  st:['**Usa la fórmula del punto medio:** $M=\\left(\\dfrac{x_{1}+x_{2}}{2},\\dfrac{y_{1}+y_{2}}{2}\\right)$.',
       '**Promedia cada coordenada por separado**, no las mezcles.',
       '**Comprueba** que $M$ quede entre los dos puntos.']},
  {k:'mat', re:/pendiente de la recta|ecuación de la recta/i, h:'recta',
@@ -2052,7 +2074,7 @@ var METHODS = [
  {k:'mat', re:/circunferencia/i, h:'circunferencia',
   st:['**Forma canonica:** $(x-h)^{2}+(y-k)^{2}=r^{2}$, con centro $(h,k)$ y radio $r$.',
       '**Ojo con los signos:** $(x+3)^{2}$ significa $h=-3$.',
-      '**Si la ecuacion esta en forma general**, completa cuadrados en $x$ y en $y$: suma a ambos lados el cuadrado de la mitad del coeficiente lineal.',
+      '**Si la ecuación esta en forma general**, completa cuadrados en $x$ y en $y$: suma a ambos lados el cuadrado de la mitad del coeficiente lineal.',
       '**Lee centro y radio** de la forma canonica ($r=\\sqrt{\\text{lado derecho}}$).']},
  {k:'mat', re:/valor exacto/i, h:'razones',
   st:['**Ubica el angulo de referencia** y el cuadrante del angulo dado.',
@@ -2062,13 +2084,13 @@ var METHODS = [
  {k:'mat', re:/cateto opuesto|razones trigonom/i, h:'razones',
   st:['**Escribe las definiciones:** $\\sin=\\frac{co}{h}$, $\\cos=\\frac{ca}{h}$, $\\tan=\\frac{co}{ca}$; y sus reciprocas $\\csc$, $\\sec$, $\\cot$.',
       '**Identifica en la figura** cual lado es opuesto, cual adyacente y cual la hipotenusa respecto del angulo dado.',
-      '**Si falta un lado, usa Pitagoras** antes de calcular la razon.',
-      '**Simplifica y racionaliza** si el resultado queda con raiz en el denominador.']},
+      '**Si falta un lado, usa Pitagoras** antes de calcular la razón.',
+      '**Simplifica y racionaliza** si el resultado queda con raíz en el denominador.']},
  {k:'mat', re:/para todo valor admisible/i, h:'Identidades',
   st:['**Convierte todo a senos y cosenos**: es la estrategia que casi siempre funciona.',
       '**Aplica las identidades pitagoricas:** $\\sin^{2}x+\\cos^{2}x=1$, $1+\\tan^{2}x=\\sec^{2}x$, $1+\\cot^{2}x=\\csc^{2}x$.',
       '**Usa las de doble angulo** si aparece $2x$: $\\sin 2x=2\\sin x\\cos x$, $\\cos 2x=\\cos^{2}x-\\sin^{2}x$.',
-      '**Simplifica la fraccion** y compara con las opciones.']},
+      '**Simplifica la fracción** y compara con las opciones.']},
  {k:'mat', re:/ley de senos|\bA = |dos lados miden/i, t:'Trigonometr', h:'Ley de senos',
   st:['**Decide que ley usar:** con dos angulos y un lado (AAL/ALA) o dos lados y un angulo opuesto (LLA) va la **ley de senos**; con dos lados y el angulo comprendido (LAL) o tres lados (LLL) va la **ley de cosenos**.',
       '**Ley de senos:** $\\dfrac{a}{\\sin A}=\\dfrac{b}{\\sin B}=\\dfrac{c}{\\sin C}$.',
@@ -2091,7 +2113,7 @@ var METHODS = [
       '**Si son perpendiculares**, basta Pitagoras.']},
  {k:'fis', re:/acelera|velocidad inicial|móvil/i, h:'Cinem',
   st:['**Lista los datos** ($v_{0}$, $v$, $a$, $t$, $d$) y marca cual te piden.',
-      '**Elige la ecuacion del MRUA** que use solo lo que tienes: $v=v_{0}+at$, $d=v_{0}t+\\frac{1}{2}at^{2}$, $v^{2}=v_{0}^{2}+2ad$.',
+      '**Elige la ecuación del MRUA** que use solo lo que tienes: $v=v_{0}+at$, $d=v_{0}t+\\frac{1}{2}at^{2}$, $v^{2}=v_{0}^{2}+2ad$.',
       '**Cuida los signos:** si el cuerpo frena, la aceleracion es negativa.',
       '**Sustituye con unidades del SI** y despeja.']},
  {k:'fis', re:/cae libremente|se suelta desde el reposo|proyectil/i, h:'Caida',
@@ -2121,8 +2143,8 @@ var METHODS = [
       '**La fuerza es proporcional a las masas:** duplicar una masa duplica la fuerza.',
       '**Sustituye con $G=6{,}67\\times10^{-11}$** en unidades del SI.']},
  {k:'fis', re:/tercera ley|acción|reacción|caballo|cohete|caminas/i, h:'Tercera ley',
-  st:['**Enuncia la tercera ley:** a toda accion corresponde una reaccion igual en magnitud y opuesta en direccion.',
-      '**Clave:** el par accion-reaccion actua sobre **cuerpos distintos**, por eso nunca se cancela entre si.',
+  st:['**Enuncia la tercera ley:** a toda accion corresponde una reacción igual en magnitud y opuesta en direccion.',
+      '**Clave:** el par accion-reacción actua sobre **cuerpos distintos**, por eso nunca se cancela entre si.',
       '**Identifica los dos cuerpos** que interactuan y nombra la pareja de fuerzas.',
       '**Para saber si hay movimiento**, analiza solo las fuerzas sobre **un** cuerpo.']},
  {k:'fis', re:/circunferencia de radio|circular uniforme|centrípeta/i, h:'circular',
@@ -2161,7 +2183,7 @@ var METHODS = [
 
  /* ---- QUIMICA ---- */
  {k:'qui', re:/transformar/i, h:'unidades',
-  st:['**Escribe el factor de conversion** como una fraccion que valga 1 (por ejemplo $\\frac{1000\ \\mathrm{g}}{1\ \\mathrm{kg}}$).',
+  st:['**Escribe el factor de conversion** como una fracción que valga 1 (por ejemplo $\\frac{1000\ \\mathrm{g}}{1\ \\mathrm{kg}}$).',
       '**Coloca la unidad que quieres eliminar abajo** para que se cancele.',
       '**Multiplica y cancela unidades** hasta que quede la pedida.',
       '**En unidades cubicas eleva el factor al cubo:** $1\ \\mathrm{m^{3}}=10^{6}\ \\mathrm{cm^{3}}$.']},
@@ -2173,10 +2195,10 @@ var METHODS = [
  {k:'qui', re:/número de protones|isotop|especie \$\^/i, h:'Partículas',
   st:['**Lee la notacion $^{A}_{Z}X$:** $Z$ es el número atomico (protones) y $A$ el número de masa.',
       '**Neutrones $=A-Z$.**',
-      '**Electrones:** en un atomo neutro son iguales a $Z$; en un ion, resta la carga positiva o suma la negativa.',
+      '**Electrones:** en un átomo neutro son iguales a $Z$; en un ion, resta la carga positiva o suma la negativa.',
       '**Verifica:** los isotopos tienen igual $Z$ y distinto $A$.']},
  {k:'qui', re:/configuración electrónica|electrones de valencia/i, h:'electrónica',
-  st:['**Cuenta los electrones** (iguales a $Z$ si el atomo es neutro).',
+  st:['**Cuenta los electrones** (iguales a $Z$ si el átomo es neutro).',
       '**Sigue el orden de llenado (Aufbau):** $1s\\,2s\\,2p\\,3s\\,3p\\,4s\\,3d\\,4p\dots$',
       '**Respeta la capacidad:** $s$ hasta 2, $p$ hasta 6, $d$ hasta 10, $f$ hasta 14.',
       '**Los electrones de valencia** son los del ultimo nivel $n$ (grupo A = número de valencia).',
@@ -2189,12 +2211,12 @@ var METHODS = [
  {k:'qui', re:/radio|energía de ionización|electronegatividad.*periodo|afinidad/i, h:'periódicas',
   st:['**Memoriza las flechas:** el **radio atomico** crece hacia la izquierda y hacia abajo.',
       '**Energia de ionizacion, afinidad electronica y electronegatividad** crecen hacia la derecha y hacia arriba (al reves del radio).',
-      '**Razona el porque:** al avanzar en un periodo aumenta la carga nuclear y el atomo se contrae.',
+      '**Razona el porque:** al avanzar en un periodo aumenta la carga nuclear y el átomo se contrae.',
       '**Aplica la tendencia** a los elementos del enunciado.']},
  {k:'qui', re:/fórmula del|nombre del compuesto/i, h:'Nomenclatura',
   st:['**Identifica el tipo de compuesto:** oxido, hidroxido, acido, hidruro o sal.',
       '**Asigna los números de oxidacion** de cada elemento.',
-      '**Cruza las valencias** (el número de oxidacion de uno pasa cómo subindice del otro) y simplifica.',
+      '**Cruza las valencias** (el número de oxidacion de uno pasa cómo subíndice del otro) y simplifica.',
       '**Nombra según el sistema:** prefijos griegos (mono-, di-, tri-) o terminaciones -oso/-ico.',
       '**Verifica qué la carga total sea cero.**']},
  {k:'qui', re:/diferencia de electronegatividad|enlace/i, h:'electronegatividad',
@@ -2202,44 +2224,44 @@ var METHODS = [
       '**Clasifica:** $\\Delta<0{,}4$ covalente no polar; entre $0{,}4$ y $1{,}7$ covalente polar; $\\Delta>1{,}7$ ionico.',
       '**Comprueba con el tipo de elementos:** metal + no metal suele ser ionico; no metal + no metal, covalente.']},
  {k:'qui', re:/repulsión de pares|geometría/i, h:'TRPEV',
-  st:['**Dibuja la estructura de Lewis** y cuenta los pares alrededor del atomo central.',
+  st:['**Dibuja la estructura de Lewis** y cuenta los pares alrededor del átomo central.',
       '**Cuenta dominios:** enlaces (simples, dobles o triples cuentan cómo uno) mas pares libres.',
       '**Asigna la geometria:** 2 dominios lineal, 3 trigonal plana, 4 tetraedrica; con pares libres pasa a angular o piramidal.',
       '**Recuerda:** los pares libres empujan mas y cierran el ángulo.']},
  {k:'qui', re:/dipolo|puentes de hidrógeno|fuerzas intermoleculares/i, h:'intermoleculares',
   st:['**Ordena de mas debil a mas fuerte:** dispersion de London < dipolo-dipolo < puente de hidrogeno < ion-dipolo.',
       '**Hay puente de hidrogeno** solo si el H esta unido a **F, O o N**.',
-      '**Relaciona con las propiedades:** a mayor fuerza intermolecular, mayor punto de ebullicion.']},
+      '**Relaciona con las propiedades:** a mayor fuerza intermolecular, mayor punto de ebullición.']},
  {k:'qui', re:/masa molar/i, h:'mol',
-  st:['**Escribe la formula** y cuenta los atomos de cada elemento.',
-      '**Multiplica cada masa atomica por su subindice** y suma todo.',
+  st:['**Escribe la fórmula** y cuenta los átomos de cada elemento.',
+      '**Multiplica cada masa atómica por su subíndice** y suma todo.',
       '**El resultado se expresa en $\\mathrm{g/mol}$.**',
-      '**Verifica** qué no hayas olvidado subindices dentro de paréntesis.']},
+      '**Verifica** qué no hayas olvidado subíndices dentro de paréntesis.']},
  {k:'qui', re:/La masa de \$/i, h:'mol',
   st:['**Relacion clave:** $n=\\dfrac{m}{M}$, es decir $m=n\\cdot M$.',
       '**Multiplica los moles por la masa molar** para obtener gramos.',
       '**Comprueba unidades:** $\\mathrm{mol}\\times\\mathrm{g/mol}=\\mathrm{g}$.']},
  {k:'qui', re:/ecuación balanceada|balance/i, h:'estequiom',
-  st:['**Verifica el balanceo:** debe haber los mismos atomos de cada elemento a cada lado.',
-      '**Lee los coeficientes como moles:** son la receta de la reaccion.',
-      '**Arma la proporcion** entre la sustancia dada y la pedida.',
-      '**Recorre la autopista:** gramos $\\to$ moles $\\to$ (razon molar) $\\to$ moles $\\to$ gramos.']},
+  st:['**Verifica el balanceo:** debe haber los mismos átomos de cada elemento a cada lado.',
+      '**Lee los coeficientes como moles:** son la receta de la reacción.',
+      '**Arma la proporción** entre la sustancia dada y la pedida.',
+      '**Recorre la autopista:** gramos $\\to$ moles $\\to$ (razón molar) $\\to$ moles $\\to$ gramos.']},
  {k:'qui', re:/fórmula empírica/i, h:'empírica',
-  st:['**Calcula la masa de la formula empirica.**',
-      '**Divide la masa molar entre esa masa:** obtienes un numero entero $n$.',
-      '**Multiplica todos los subindices por $n$** para obtener la formula molecular.']},
+  st:['**Calcula la masa de la fórmula empírica.**',
+      '**Divide la masa molar entre esa masa:** obtienes un número entero $n$.',
+      '**Multiplica todos los subíndices por $n$** para obtener la fórmula molecular.']},
  {k:'qui', re:/mol de cualquier sustancia|Avogadro|reactivo limitante|rendimiento/i, h:'mol',
-  st:['**Un mol contiene $6{,}022\\times10^{23}$ particulas** (numero de Avogadro) y ocupa $22{,}4\ \\mathrm{L}$ si es gas en condiciones normales.',
+  st:['**Un mol contiene $6{,}022\\times10^{23}$ partículas** (número de Avogadro) y ocupa $22{,}4\\,\\mathrm{L}$ si es gas en condiciones normales.',
       '**Reactivo limitante:** convierte cada reactivo a moles y divide entre su coeficiente; el menor cociente manda.',
-      '**Rendimiento:** $\%=\\dfrac{\\text{real}}{\\text{teorico}}\\times100$.']},
+      '**Rendimiento:** $\%=\\dfrac{\\text{real}}{\\text{teórico}}\\times100$.']},
 
  /* ---- LENGUAJE ---- */
  {k:'len', re:/función del lenguaje|elementos de la comunicaci/i, h:'comunicaci',
-  st:['**Pregunta en que se centra el mensaje:** en el emisor (emotiva), en el receptor (apelativa), en el referente (referencial), en el canal (fatica), en el codigo (metalinguistica) o en la forma (poetica).',
-      '**Busca marcas linguisticas:** imperativos indican apelativa; preguntas de contacto, fatica; datos objetivos, referencial.',
-      '**Descarta** las funciones que no se corresponden con la intencion del ejemplo.']},
+  st:['**Pregunta en qué se centra el mensaje:** en el emisor (emotiva), en el receptor (apelativa), en el referente (referencial), en el canal (fática), en el código (metalingüística) o en la forma (poética).',
+      '**Busca marcas lingüísticas:** imperativos indican apelativa; preguntas de contacto, fática; datos objetivos, referencial.',
+      '**Descarta** las funciones que no se corresponden con la intención del ejemplo.']},
  {k:'len', re:/falacia/i, h:'falacia',
-  st:['**Separa el contenido del razonamiento:** una falacia falla en la conexion, no en el tema.',
+  st:['**Separa el contenido del razonamiento:** una falacia falla en la conexión, no en el tema.',
       '**Pregunta que hace el argumento:** ataca a la persona (ad hominem), apela a la mayoria (ad populum), a la autoridad (ad verecundiam), deforma la postura ajena (hombre de paja) o reduce a dos opciones (falsa dicotomia).',
       '**Compara con el catalogo** y elige la que describe exactamente la maniobra.']},
  {k:'len', re:/silogismo|premisa|se concluye|todos los|válid/i, h:'lógic',
@@ -2264,7 +2286,7 @@ var METHODS = [
       '**Aplica la regla:** agudas con tilde si terminan en vocal, $n$ o $s$; graves si **no** terminan asi; esdrujulas y sobresdrujulas **siempre**.',
       '**Revisa hiatos y tilde diacritica** (el/el, tu/tu, si/si, mas/mas).']},
  {k:'len', re:/coma|punto y coma|puntuación|signos/i, h:'Puntuaci',
-  st:['**Identifica la funcion del signo:** enumerar, aislar un vocativo, encerrar una aclaracion o separar ideas.',
+  st:['**Identifica la función del signo:** enumerar, aislar un vocativo, encerrar una aclaracion o separar ideas.',
       '**Recuerda la prohibicion:** nunca va coma entre sujeto y verbo.',
       '**Coma tras conectores** como "sin embargo", "por lo tanto", "en consecuencia".',
       '**Los dos puntos anuncian** enumeracion, cita o explicacion.',
@@ -2275,7 +2297,7 @@ var METHODS = [
       '**Coloca al final** las oraciones que empiezan con "en conclusion", "por eso" o similares.',
       '**Comprueba la unidad:** un parrafo, una sola idea central.']},
  {k:'len', re:/dequeismo|queismo|concordancia|hubieron|correcta/i, h:'Concordancia',
-  st:['**Revisa la concordancia** de sujeto con verbo (numero y persona) y de sustantivo con adjetivo (genero y numero).',
+  st:['**Revisa la concordancia** de sujeto con verbo (número y persona) y de sustantivo con adjetivo (genero y número).',
       '**"Haber" impersonal siempre en singular:** "hubo muchos", nunca "hubieron muchos".',
       '**Dequeismo:** sobra el "de" ("pienso de que"); **queismo:** falta el "de" ("me alegro que").',
       '**Prueba sustituyendo** por "eso": si cabe "de eso", va "de que".']},
@@ -2285,16 +2307,16 @@ var METHODS = [
       '**Un juicio de valor solido** declara su criterio y se apoya en evidencia.']},
  /* ---- recetas adicionales (cobertura total) ---- */
  {k:'qui', re:/número de oxidación/i, h:'oxidacion',
-  st:['**Identifica que se pide un numero de oxidacion** dentro de un compuesto o de un ion.',
+  st:['**Identifica que se pide un número de oxidacion** dentro de un compuesto o de un ion.',
       '**Fija los valores conocidos:** el oxigeno vale $-2$ (salvo peroxidos, $-1$), el hidrogeno vale $+1$ (salvo hidruros metalicos, $-1$) y los metales alcalinos $+1$.',
-      '**Plantea la ecuacion de suma:** la suma de todos los numeros de oxidacion es $0$ en un compuesto neutro y es igual a la carga si se trata de un ion.',
-      '**Multiplica cada valor por su subindice** y despeja la incognita del elemento pedido.',
+      '**Plantea la ecuación de suma:** la suma de todos los números de oxidación es $0$ en un compuesto neutro y es igual a la carga si se trata de un ion.',
+      '**Multiplica cada valor por su subíndice** y despeja la incógnita del elemento pedido.',
       '**Comprueba** que el resultado sea razonable para ese elemento (por ejemplo, el Cl llega hasta $+7$ y el Cr hasta $+6$).']},
  {k:'qui', re:/porcentaje en masa/i, h:'composicion',
   st:['**Reconoce que es composicion porcentual:** se compara la masa de un elemento con la masa total del compuesto.',
-      '**Calcula la masa del elemento dentro de una mol de compuesto:** masa atomica multiplicada por el numero de atomos de ese elemento en la formula.',
+      '**Calcula la masa del elemento dentro de una mol de compuesto:** masa atomica multiplicada por el número de átomos de ese elemento en la fórmula.',
       '**Toma la masa molar $M$ del compuesto** (viene dada en el enunciado).',
-      '**Aplica la formula:** $\%\\,\\text{masa} = \\dfrac{\\text{masa del elemento}}{M} \\times 100$.',
+      '**Aplica la fórmula:** $\%\\,\\text{masa} = \\dfrac{\\text{masa del elemento}}{M} \\times 100$.',
       '**Redondea igual que las opciones** y verifica que la suma de todos los porcentajes del compuesto sea $100\%$.']},
  {k:'qui', re:/electronegativ|energía de ionización|radio atómico|carácter metálico/i, h:'periodicas',
   st:['**Reconoce que se pregunta por una propiedad periodica** (electronegatividad, radio, energia de ionizacion o caracter metalico).',
@@ -2304,7 +2326,7 @@ var METHODS = [
       '**Recuerda el caso extremo:** el fluor es el elemento mas electronegativo y el cesio (entre los estables) el menos.']},
  {k:'qui', re:/cambio físico|cambio químico|se clasifica como|es un ejemplo de|mezcla|sustancia pura/i, h:'materia',
   st:['**Decide primero si la pregunta es de clasificacion de la materia o de tipo de cambio.**',
-      '**Para clasificar materia:** sustancia pura si tiene composicion fija (elemento si es un solo tipo de atomo, compuesto si son varios unidos quimicamente); mezcla si se pueden separar sus componentes por medios fisicos.',
+      '**Para clasificar materia:** sustancia pura si tiene composicion fija (elemento si es un solo tipo de átomo, compuesto si son varios unidos quimicamente); mezcla si se pueden separar sus componentes por medios fisicos.',
       '**Distingue mezcla homogenea** (una sola fase visible, como el agua de mar) **de heterogenea** (fases distinguibles).',
       '**Para tipos de cambio:** es fisico si no cambia la identidad de las sustancias (cambios de estado, disolucion) y es quimico si se forman sustancias nuevas (combustion, oxidacion, precipitacion).',
       '**Justifica con la evidencia del enunciado** antes de elegir la opción.']},
@@ -2316,14 +2338,14 @@ var METHODS = [
       '**Relaciona con la energia:** trabajo total nulo significa energia cinetica constante, es decir, rapidez constante.']},
  {k:'len', re:/ es a .* como /i, h:'analog',
   st:['**Detecta que es una analogia:** hay que descubrir la relacion del primer par y repetirla en el segundo.',
-      '**Nombra la relacion con una frase corta:** agente y receptor, todo y parte, causa y efecto, objeto e instrumento, genero y especie.',
+      '**Nombra la relación con una frase corta:** agente y receptor, todo y parte, causa y efecto, objeto e instrumento, género y especie.',
       '**Verifica la direccion:** si el primer par va de profesional a persona atendida, el segundo debe ir en el mismo orden.',
       '**Prueba cada opción en la frase relacion** y descarta las que solo comparten el tema pero no la relacion logica.',
       '**Elige la unica opción que conserva exactamente el tipo y el sentido de la relacion.**']},
  {k:'len', re:/acto comunicativo|el emisor|el canal|el receptor|el código|conjunto de circunstancias|contexto/i, h:'comunicac',
-  st:['**Recuerda los elementos del acto comunicativo:** emisor, receptor, mensaje, codigo, canal, contexto y referente.',
+  st:['**Recuerda los elementos del acto comunicativo:** emisor, receptor, mensaje, código, canal, contexto y referente.',
       '**Emisor** es quien produce el mensaje; **receptor** es a quien va dirigido.',
-      '**Canal** es el medio fisico o tecnologico por el que viaja el mensaje (aire, correo electronico, telefono); **codigo** es el sistema de signos (la lengua).',
+      '**Canal** es el medio fisico o tecnologico por el que viaja el mensaje (aire, correo electronico, telefono); **código** es el sistema de signos (la lengua).',
       '**Contexto** es el conjunto de circunstancias de lugar, tiempo y situacion que rodean la comunicacion.',
       '**Lee de nuevo el enunciado subrayando la palabra clave** y asigna cada dato a su elemento antes de responder.']},
  {k:'len', re:/tema central|el texto se apoya|propósito del (autor|texto)|idea principal/i, h:'lectura',
@@ -2333,48 +2355,48 @@ var METHODS = [
       '**Fijate en los conectores y en los recursos usados** (datos, citas de autoridad, ejemplos, analogias) cuando pregunten en que se apoya el texto.',
       '**Comprueba que la opción elegida se pueda sostener con evidencia literal del texto.**']},
  {k:'len', re:/significa que|la analogía|la expresión|constituye|«/i, h:'inferenc',
-  st:['**Reconoce que se pide una inferencia o el sentido figurado** de una expresion, no su significado literal.',
+  st:['**Reconoce que se pide una inferencia o el sentido figurado** de una expresión, no su significado literal.',
       '**Relee la frase dentro de su parrafo** para recuperar el contexto inmediato.',
       '**Traduce la imagen a lenguaje llano:** que idea concreta del texto esta representando esa metafora o analogia.',
       '**Clasifica el tipo de enunciado cuando se pida:** hecho (verificable), opinion o juicio de valor, hipotesis o ejemplo.',
       '**Elige la opción que se deduce del texto** y descarta las que anaden información que el autor nunca afirma.']},
  /* ---- recetas adicionales 2 ---- */
  {k:'mat', re:/completar cuadrados|centro y el radio|circunferencia de ecuación/i, h:'circunferencia',
-  st:['**Reconoce la ecuacion general de la circunferencia:** $x^{2}+y^{2}+Dx+Ey+F=0$.',
+  st:['**Reconoce la ecuación general de la circunferencia:** $x^{2}+y^{2}+Dx+Ey+F=0$.',
       '**Agrupa los terminos en $x$ por un lado y los de $y$ por otro**, y pasa el termino independiente a la derecha.',
       '**Completa cuadrados en cada grupo:** suma y resta el cuadrado de la mitad del coeficiente lineal, es decir $(D/2)^{2}$ y $(E/2)^{2}$.',
-      '**Escribe la forma canonica** $(x-h)^{2}+(y-k)^{2}=r^{2}$: el centro es $(h,k)$ y el radio es la raiz del lado derecho.',
+      '**Escribe la forma canonica** $(x-h)^{2}+(y-k)^{2}=r^{2}$: el centro es $(h,k)$ y el radio es la raíz del lado derecho.',
       '**Cuidado con los signos:** si aparece $(x+3)^{2}$ la coordenada del centro es $-3$; el radio siempre es positivo.']},
  {k:'mat', t:'Geometr', re:/en la figura|de la figura/i, h:'triangul',
-  st:['**Observa la figura y anota todos los datos marcados:** lados iguales, angulos conocidos, paralelas y rectas que se cortan.',
+  st:['**Observa la figura y anota todos los datos marcados:** lados iguales, ángulos conocidos, paralelas y rectas que se cortan.',
       '**Recuerda los teoremas basicos:** los angulos interiores de un triangulo suman $180^{\\circ}$, los opuestos por el vertice son iguales y los suplementarios suman $180^{\\circ}$.',
       '**Busca triangulos congruentes o semejantes** (LAL, ALA, LLL para congruencia; AA para semejanza) y traslada los angulos o lados correspondientes.',
-      '**Escribe la ecuacion que relaciona el dato pedido** con los valores conocidos y despeja.',
+      '**Escribe la ecuación que relaciona el dato pedido** con los valores conocidos y despeja.',
       '**Verifica la coherencia geometrica:** ningun angulo negativo ni mayor que $180^{\\circ}$, y el resultado debe encajar con la figura.']},
  {k:'qui', re:/número de moléculas|número de átomos|Avogadro/i, h:'mol',
-  st:['**Identifica el dato de partida** (gramos, moles o numero de particulas) y lo que se pide.',
+  st:['**Identifica el dato de partida** (gramos, moles o número de partículas) y lo que se pide.',
       '**Convierte gramos a moles** con $n = m/M$, donde $M$ es la masa molar dada.',
-      '**Pasa de moles a particulas** multiplicando por el numero de Avogadro: $N = n \\times 6.022 \\times 10^{23}$.',
+      '**Pasa de moles a partículas** multiplicando por el número de Avogadro: $N = n \\times 6.022 \\times 10^{23}$.',
       '**Opera con notacion cientifica:** multiplica las mantisas y suma los exponentes.',
       '**Compara el orden de magnitud con las opciones**: el error tipico es fallar en una potencia de diez.']},
  {k:'qui', re:/número de moles|cuántos moles|masa molar/i, h:'mol',
   st:['**Reconoce que es una conversion masa - mol.**',
       '**Escribe la relacion basica:** $n = m/M$, con $m$ en gramos y $M$ en g/mol.',
       '**Sustituye los valores del enunciado** respetando las unidades.',
-      '**Divide y redondea** al mismo numero de cifras que las opciones.',
+      '**Divide y redondea** al mismo número de cifras que las opciones.',
       '**Comprueba con sentido comun:** si la masa es menor que la masa molar, el resultado debe ser menor que $1$ mol.']},
  {k:'qui', re:/gas ideal|condiciones normales|volumen molar|ley de conservación|ecuación balanceada|coeficientes/i, h:'estequiometr',
   st:['**Ubica la ley o la constante que gobierna el problema.**',
       '**Volumen molar:** un mol de gas ideal ocupa $22.4$ L a $0$ grados Celsius y $1$ atm (condiciones normales).',
-      '**Conservacion de la masa:** los atomos no se crean ni se destruyen, por eso la masa de reactivos es igual a la de productos y la ecuacion debe estar balanceada.',
-      '**Usa los coeficientes estequiometricos como proporcion de moles**, nunca de gramos.',
+      '**Conservacion de la masa:** los átomos no se crean ni se destruyen, por eso la masa de reactivos es igual a la de productos y la ecuación debe estar balanceada.',
+      '**Usa los coeficientes estequiometricos como proporción de moles**, nunca de gramos.',
       '**Revisa unidades y balance** antes de escoger la opción.']},
  {k:'qui', re:/fuerza intermolecular|entre moléculas de|puente de hidrógeno|London|dipolo/i, h:'intermolecular',
   st:['**Determina primero la polaridad de la molecula:** dibuja su geometria y suma los momentos dipolares.',
       '**Si es apolar** (como el metano o el dioxido de carbono) solo actuan **fuerzas de dispersion de London**.',
       '**Si es polar sin H unido a N, O o F**, dominan las **interacciones dipolo - dipolo**.',
       '**Si tiene H unido a N, O o F** (como el agua), predomina el **puente de hidrogeno**, el mas intenso de los tres.',
-      '**Relaciona la fuerza con las propiedades:** a mayor fuerza intermolecular, mayor punto de ebullicion.']},
+      '**Relaciona la fuerza con las propiedades:** a mayor fuerza intermolecular, mayor punto de ebullición.']},
  {k:'qui', re:/NO depende de la cantidad de materia|propiedad (intensiva|extensiva)|gases nobles/i, h:'materia',
   st:['**Clasifica la propiedad:** intensiva si no depende de la cantidad de materia (densidad, temperatura, punto de fusion) y extensiva si depende (masa, volumen, energia).',
       '**Truco practico:** divide la muestra en dos; lo que no cambia es intensivo.',
@@ -2385,7 +2407,7 @@ var METHODS = [
   st:['**Pregunta clave: cambia la identidad de las sustancias?**',
       '**Si no cambia** (cambios de estado, disolucion, trituracion) el cambio es **fisico**.',
       '**Si aparecen sustancias nuevas** (oxidacion, combustion, fermentacion) el cambio es **quimico**; suele haber cambio de color, gas, precipitado o energia.',
-      '**Para clasificar materiales:** elemento (un solo tipo de atomo), compuesto (atomos distintos unidos quimicamente) o mezcla (aleaciones como el bronce, separables por medios fisicos).',
+      '**Para clasificar materiales:** elemento (un solo tipo de átomo), compuesto (átomos distintos unidos quimicamente) o mezcla (aleaciones como el bronce, separables por medios fisicos).',
       '**Justifica la eleccion con la evidencia del enunciado.**']},
  {k:'fis', re:/inercia|se va hacia adelante|frena bruscamente|reposo o en movimiento/i, h:'inercia',
   st:['**Aplica la primera ley de Newton:** un cuerpo conserva su reposo o su movimiento rectilineo uniforme mientras no actue una fuerza neta.',
@@ -2394,7 +2416,7 @@ var METHODS = [
       '**Relaciona la inercia con la masa:** a mayor masa, mayor resistencia al cambio de velocidad.',
       '**Descarta las opciones que inventan fuerzas** sin un agente que las ejerza.']},
  {k:'fis', re:/tercera ley|atrae a la Tierra|acción y reacción|par de fuerzas/i, h:'tercera',
-  st:['**Reconoce la tercera ley de Newton:** a toda accion corresponde una reaccion de igual magnitud y sentido contrario.',
+  st:['**Reconoce la tercera ley de Newton:** a toda accion corresponde una reacción de igual magnitud y sentido contrario.',
       '**Identifica los dos cuerpos que interactuan** y escribe el par: la fuerza de A sobre B y la de B sobre A.',
       '**Ambas fuerzas tienen el mismo valor** aunque las masas sean muy distintas.',
       '**No sumes el par:** actuan sobre cuerpos diferentes, por eso nunca se cancelan entre si.',
@@ -2422,7 +2444,7 @@ var METHODS = [
       '**El ruido es cualquier interferencia** que distorsiona el mensaje entre el emisor y el receptor.',
       '**Clasifica el ruido:** fisico (sonidos, mala senal), fisiologico (cansancio), psicologico (prejuicios, distraccion) y semantico (palabras ambiguas).',
       '**La retroalimentacion es la respuesta del receptor** que permite comprobar si el mensaje se entendio.',
-      '**Elige la opción que describa la interferencia**, no el canal ni el codigo.']},
+      '**Elige la opción que describa la interferencia**, no el canal ni el código.']},
  {k:'len', re:/dos puntos|coma|tilde|acentuación|ortograf|mayúscula|punto y coma|uso correcto/i, h:'ortograf',
   st:['**Identifica la regla que se evalua** (signo de puntuacion, tilde o uso de mayusculas).',
       '**Dos puntos:** anuncian una enumeracion, una cita textual o una explicacion; nunca van entre el verbo y su complemento directo.',
@@ -2437,28 +2459,28 @@ var METHODS = [
       '**Elige la opción que define con precision el elemento pedido** y descarta las que confunden dos conceptos cercanos.']},
  /* ---- respaldo general por materia: ninguna pregunta queda sin guia ---- */
  {k:'mat', re:/[\s\S]/, h:'',
-  st:['**Lee el enunciado dos veces** y escribe con simbolos los datos y la incognita.',
-      '**Reconoce el tema** (algebra, ecuaciones, geometria o trigonometria) y recuerda la formula clave de ese tema.',
-      '**Plantea la ecuacion o la relacion** que conecta los datos con lo que se pide.',
+  st:['**Lee el enunciado dos veces** y escribe con simbolos los datos y la incógnita.',
+      '**Reconoce el tema** (algebra, ecuaciones, geometria o trigonometria) y recuerda la fórmula clave de ese tema.',
+      '**Plantea la ecuación o la relacion** que conecta los datos con lo que se pide.',
       '**Resuelve paso a paso**, cuidando signos, parentesis y unidades.',
       '**Comprueba el resultado** sustituyendolo en el enunciado y contrastalo con las opciones.']},
  {k:'fis', re:/[\s\S]/, h:'',
   st:['**Haz un esquema de la situacion** con el sistema, las fuerzas y el sentido positivo elegido.',
-      '**Anota datos y unidades en el sistema internacional** y escribe la incognita.',
+      '**Anota datos y unidades en el sistema internacional** y escribe la incógnita.',
       '**Elige la ley adecuada:** cinematica, leyes de Newton o conservacion de la energia.',
-      '**Despeja simbolicamente antes de reemplazar numeros** para reducir errores.',
+      '**Despeja simbolicamente antes de reemplazar números** para reducir errores.',
       '**Revisa magnitud, signo y unidades** del resultado y comprueba que sea fisicamente razonable.']},
  {k:'qui', re:/[\s\S]/, h:'',
   st:['**Lee el enunciado e identifica el tema:** estructura atomica, tabla periodica, enlace o estequiometria.',
-      '**Escribe la formula, la configuración o la ecuacion balanceada** segun corresponda.',
-      '**Aplica la relacion clave del tema** (numero de Avogadro, masa molar, regla del octeto o tendencias periodicas).',
+      '**Escribe la fórmula, la configuración o la ecuación balanceada** segun corresponda.',
+      '**Aplica la relacion clave del tema** (número de Avogadro, masa molar, regla del octeto o tendencias periodicas).',
       '**Opera con cuidado las unidades y la notacion cientifica.**',
       '**Contrasta el resultado con las opciones** y verifica que tenga sentido quimico.']},
  {k:'len', re:/[\s\S]/, h:'',
   st:['**Lee el enunciado y el texto completo antes de mirar las opciones.**',
       '**Subraya las palabras clave** que indican que se pide: tema, proposito, inferencia, elemento comunicativo o regla normativa.',
       '**Vuelve al texto a buscar la evidencia** que respalde tu respuesta.',
-      '**Descarta por eliminacion:** opciones demasiado amplias, demasiado especificas o con datos que el texto no menciona.',
+      '**Descarta por eliminación:** opciones demasiado amplias, demasiado especificas o con datos que el texto no menciona.',
       '**Elige la unica opción sostenida por el texto o por la regla estudiada.**']}
 
 ];
@@ -2704,7 +2726,7 @@ function topicStats(){
 }
 function normWords(s){
   return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-    .split(/[^a-z0-9]+/).filter(function(w){ return w.length>3 && ['para','cómo','entre','sobre','desde','cada','todo','todos'].indexOf(w)<0; });
+    .split(/[^a-z0-9]+/).filter(function(w){ return w.length>3 && ['para','como','entre','sobre','desde','cada','todo','todos'].indexOf(w)<0; });
 }
 function chapterFor(k, topic){
   var book = theoryBook();
@@ -2809,7 +2831,7 @@ function viewStats(){
 
   var top = pri.slice(0,3);
   body += '<h3 class="sechead">Qué estudiar ahora (maxima mejora en menos tiempo)</h3>'+
-    '<p class="th-sub">Prioridad = cuánto fallas en el tema x cuánto pesa ese tema en el examen. Siguiendo este orden tu nota sube lo mas rapido posible; al terminar la lista habras cubierto todos los temas de la guia.</p>'+
+    '<p class="th-sub">Prioridad = cuánto fallas en el tema x cuánto pesa ese tema en el examen. Siguiendo este orden tu nota sube lo más rápido posible; al terminar la lista habrás cubierto todos los temas de la guía.</p>'+
     top.map(function(e,i){ return recoCard(e,i+1); }).join('');
 
   body += '<details class="planbox"><summary>Plan completo hasta dominar los '+pri.length+' temas de la guia</summary>'+
@@ -3780,7 +3802,7 @@ function viewLearn(){
   var headCrumb = isGuia() ? 'Gu\u00eda oficial \u203a Aprender' : '01-SEA-EPN_2026-2 \u203a Aprende';
   var intro = isGuia()
     ? '<p class="th-sub">Arriba está el <b>intensivo de un día</b> (sección propia, analogía + regla + ejemplo + trampa). Debajo, el temario <b>exacto</b> de la guía PDF (4.1–4.4). Si solo tienes hoy, quédate en el intensivo.</p>'
-    : '<p class="th-sub">Aqui esta desarrollado <b>todo el temario oficial</b> del examen de admision (áreas 4.1 a 4.4 de la guia): conceptos desde cero, formulas, analogias, ejemplos resueltos, errores frecuentes y trucos de examen. Cada tarjeta corresponde a una seccion exacta de la guia.</p>';
+    : '<p class="th-sub">Aquí está desarrollado <b>todo el temario oficial</b> del examen de admisión (áreas 4.1 a 4.4 de la guía): conceptos desde cero, fórmulas, analogías, ejemplos resueltos, errores frecuentes y trucos de examen. Cada tarjeta corresponde a una sección exacta de la guía.</p>';
   return navbar('learn')+'<div class="wrap">'+drawer('learn')+'<div class="main reading">'+
     pagehead(headTitle, headCrumb,'mix')+toastHtml()+
     intro+
@@ -4038,17 +4060,21 @@ function cloudSync() {
   if (!isPinAuthenticated()) return;
   var pin = SECURITY_PIN;
   
-  fetch('/api/sync?pin=' + pin)
+  fetch('/api/sync', { headers: { 'X-EPN-Pin': pin } })
     .then(function(res){ return res.json(); })
     .then(function(res){
       if(res && res.ok && res.data && res.data.data) {
         var cloud = res.data.data;
         var merger = window.EPN_MERGE;
         var changed = false;
+        var localClearedAt = getActiveClearedAt();
+        var cloudClearedAt = Number(cloud.activeClearedAt || 0);
+        var effectiveClearedAt = Math.max(localClearedAt, cloudClearedAt);
+        if(cloudClearedAt > localClearedAt) markActiveCleared(cloudClearedAt);
         if(merger && typeof merger.mergeState==='function'){
           var merged = merger.mergeState(
-            { hist: HIST, seen: SEEN, seen1000: SEEN1000, cfg: cfg, active: null },
-            { hist: cloud.hist, seen: cloud.seen, seen1000: cloud.seen1000, cfg: cloud.cfg, active: cloud.active }
+            { hist: HIST, seen: SEEN, seen1000: SEEN1000, cfg: cfg, active: null, activeClearedAt: localClearedAt },
+            { hist: cloud.hist, seen: cloud.seen, seen1000: cloud.seen1000, cfg: cloud.cfg, active: cloud.active, activeClearedAt: cloudClearedAt }
           );
           if(merged.hist && merged.hist.length !== HIST.length) changed = true;
           HIST = merged.hist || HIST;
@@ -4105,8 +4131,8 @@ function cloudSync() {
         }
         }
 
-        // Continuidad cross-device: si no hay intento local y la nube trae uno vigente, restaurarlo
-        if(!S.attempt && cloud.active && typeof cloud.active.startMs==='number'){
+        // Continuidad cross-device: si no hay intento local y la nube trae uno vigente (y posterior al último cierre), restaurarlo
+        if(!S.attempt && cloud.active && typeof cloud.active.startMs==='number' && cloud.active.startMs > effectiveClearedAt){
           var cloudDes = deserializeAttempt(cloud.active);
           if(cloudDes){
             try{ localStorage.setItem(ACTIVE_KEY, JSON.stringify(cloud.active)); }catch(e){}
@@ -4177,11 +4203,12 @@ function pushCloudState() {
     seen: SEEN,
     seen1000: SEEN1000,
     cfg: cfg,
-    active: activePayload
+    active: activePayload,
+    activeClearedAt: getActiveClearedAt()
   };
-  fetch('/api/sync?pin=' + SECURITY_PIN, {
+  fetch('/api/sync', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-EPN-Pin': SECURITY_PIN },
     body: JSON.stringify({ data: payload })
   }).catch(function(err){ console.log('Push sync offline fallback'); });
 }
@@ -4354,7 +4381,7 @@ function renderPinModal(){
   return '<div class="modalbg"><div class="modalcard" style="max-width:420px;text-align:center" data-stop="1">'+
     '<div style="font-size:36px;margin-bottom:8px">🔒</div>'+
     '<h2 style="margin:0 0 6px">Acceso Privado al Aula Virtual</h2>'+
-    '<p class="th-sub" style="margin-bottom:16px">Ingresa el PIN de seguridad de 6 dígitos (235677) para acceder y sincronizar tu progreso unificado.</p>'+
+    '<p class="th-sub" style="margin-bottom:16px">Ingresa el PIN de seguridad de 6 dígitos para acceder y sincronizar tu progreso unificado.</p>'+
     '<div style="margin-bottom:16px"><input type="password" id="pininput" class="cfgfield" placeholder="PIN de 6 dígitos" style="font-size:22px;letter-spacing:6px;text-align:center" autofocus /></div>'+
     '<div id="pinerr" style="color:#b3261e;font-size:13px;margin-bottom:12px;display:none">PIN de seguridad incorrecto. Inténtalo de nuevo.</div>'+
     '<button class="btn" data-act="verifypin" style="width:100%;padding:12px">Ingresar al Aula Virtual</button>'+
@@ -4482,7 +4509,7 @@ function restoreActiveAttempt(){
   if(desiredView!=='attempt' && desiredView!=='summary') desiredView='attempt';
   S.view=desiredView; S.modal=null;
   if(S.view==='attempt' && typeof a.cur==='number') S.attempt.cur = a.cur;
-  if(!S.toast) S.toast='↻ Intento restaurado — continúa dónde lo dejaste. El tiempo siguió corriendo.';
+  if(!S.toast) S.toast='↻ Intento restaurado — continúa donde lo dejaste. El tiempo siguió corriendo.';
   return true;
 }
 function persistActiveThrottled(){
@@ -4499,6 +4526,9 @@ function recordAttempt(a){
     if(a.isGuia1000 || GUIA_COURSES.indexOf(a.course)>=0){
       return {k:q.subj, id:q.src.id, sel:sel};
     }
+    if(a.isGuia69 || a.course==='guia69'){
+      return {k:q.subj, n:q.src.n, sel:sel};
+    }
     return {k:q.subj, i:q.src.__i, sel:sel};
   });
   var rec = { id:'a'+a.start.getTime(), ts:a.start.getTime(), course:a.course, level:a.level,
@@ -4508,8 +4538,12 @@ function recordAttempt(a){
   if(a.isGuia1000){
     // SEEN1000 ya se marcó al generar, no duplicar; asegura persistencia
     saveSeen1000();
-  } else {
-    a.qs.forEach(function(q){ if(!SEENSET[q.subj][q.src.__i]){ SEENSET[q.subj][q.src.__i]=1; SEEN[q.subj].push(q.src.__i); } });
+  } else if(!a.isGuia69 && a.course!=='guia69') {
+    a.qs.forEach(function(q){
+      if(q && q.subj && q.src && q.src.__i != null && SEENSET[q.subj] && SEEN[q.subj]){
+        if(!SEENSET[q.subj][q.src.__i]){ SEENSET[q.subj][q.src.__i]=1; SEEN[q.subj].push(q.src.__i); }
+      }
+    });
     saveSeen();
   }
   pushCloudState();
@@ -4523,8 +4557,7 @@ function finishAttempt(auto){
   // deja de ser intento activo, pero guarda revisión para F5 profesional (30 min)
   a.view='review'; S.view='review';
   if(!a.historic && !a.noSave) recordAttempt(a);
-  else if(a.noSave){ clearActive(); if(isPinAuthenticated()) pushCloudState(); }
-  // persiste snapshot de revisión para qué F5 en revisión no pierda la corrección
+  // persiste snapshot de revisión para que F5 en revisión no pierda la corrección (nunca pisa un examen real si a.noSave)
   try{
     var revKey='epn_active_v1';
     if(!a.noSave){
@@ -4533,8 +4566,6 @@ function finishAttempt(auto){
       revRaw.view='review'; revRaw.finished=true; revRaw.endMs=a.end.getTime();
       localStorage.setItem(revKey, JSON.stringify(revRaw));
       if(isPinAuthenticated()) pushCloudState();
-    } else {
-      clearActive();
     }
   }catch(e){}
   S.modal = null; // mantiene S.onePage tal cuál para paginación en revisión
@@ -4589,7 +4620,7 @@ function startGuia69Exam(){
   S.toast = null;
   S.area = 'guia';
   S.attempt = buildGuia69Attempt();
-  S.attempt.área='guia';
+  S.attempt.area='guia';
   S.view = 'attempt';
   S.onePage = null;
   S.modal = null;
@@ -4606,7 +4637,7 @@ function startAttempt(k){
   var chkSeqEl = el('chkSequential');
   if(chkSeqEl) S.dia2Sequential = chkSeqEl.checked;
   S.attempt = buildAttempt(S.course);
-  S.attempt.área=S.area;
+  S.attempt.area=S.area;
   if(S.noSave) S.attempt.noSave = true;
   if(S.attempt && (S.attempt.course==='guia_fql_dia2' || S.attempt.course==='guia_fql_19ago')) S.attempt.sequential = !!S.dia2Sequential;
   S.view = 'attempt'; S.onePage = null; S.modal = null;
@@ -4761,23 +4792,23 @@ document.addEventListener('click', function(e){
       break;
     case 'start-guia-mat30':
       if(blocked()) break;
-      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_mat30'); S.attempt.área='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
+      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_mat30'); S.attempt.area='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
       break;
     case 'start-guia-fql120':
       if(blocked()) break;
-      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_fql120'); S.attempt.área='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
+      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_fql120'); S.attempt.area='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
       break;
     case 'start-guia-fis':
       if(blocked()) break;
-      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_fis'); S.attempt.área='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
+      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_fis'); S.attempt.area='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
       break;
     case 'start-guia-qui':
       if(blocked()) break;
-      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_qui'); S.attempt.área='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
+      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_qui'); S.attempt.area='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
       break;
     case 'start-guia-len':
       if(blocked()) break;
-      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_len'); S.attempt.área='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
+      S.area='guia'; S.attempt=buildGuia1000Attempt('guia_len'); S.attempt.area='guia'; S.view='attempt'; S.onePage=null; S.modal=null; render(); startTimer(); saveActive(); if(isPinAuthenticated()) pushCloudState();
       break;
     case 'go-theory-chapter':
       if(blocked()) break;
@@ -4904,7 +4935,8 @@ document.addEventListener('click', function(e){
       if(!confirm('¿Reiniciar Guía MAT a primer intento?\n\nSe borrarán:\n• Vistas de MAT (SEEN1000.mat)\n• Intentos guardados de Matemáticas/GUIA_MAT30\nNo se toca el aula Barreno ni FIS/QUI/LEN de Guía.')) break;
       SEEN1000.mat=[]; SEEN1000SET.mat={}; saveSeen1000();
       // purga HIST solo MAT/guía_mat30 (marca deleted)
-      HIST.forEach(function(r){ if(r.course==='mat' || r.course==='guia_mat30') r.deleted=true; }); saveHist();
+      var nowDel = Date.now();
+      HIST.forEach(function(r){ if(r.course==='mat' || r.course==='guia_mat30'){ r.deleted=true; r.deletedAt=nowDel; r.updatedAt=nowDel; } }); saveHist();
       // opcional: también limpia SEEN legacy mat para espejo limpio
       SEEN.mat=[]; SEENSET.mat={}; saveSeen();
       clearActive();
@@ -4913,13 +4945,19 @@ document.addEventListener('click', function(e){
       S.toast='Guía MAT reiniciada: ya estás en primer intento. ¡Listo para empezar de cero!';
       render(); break;
     case 'clearhist':
-      HIST.forEach(function(r){ r.deleted = true; }); saveHist(); S.modal = null;
-      S.toast = 'Todos los intentos quedaron marcados cómo eliminados: ya no cuentan en las estad\u00edsticas, pero puedes seguir consult\u00e1ndolos.'; render(); break;
+      var nowClr = Date.now();
+      HIST.forEach(function(r){ r.deleted = true; r.deletedAt = nowClr; r.updatedAt = nowClr; }); saveHist(); S.modal = null;
+      if(isPinAuthenticated()){ try{ pushCloudState(); }catch(e){} }
+      S.toast = 'Todos los intentos quedaron marcados como eliminados: ya no cuentan en las estad\u00edsticas, pero puedes seguir consult\u00e1ndolos.'; render(); break;
     case 'delrec':
-      HIST.forEach(function(r){ if(r.id===t.dataset.id) r.deleted = true; }); saveHist();
-      S.toast = 'Intento eliminado: queda marcado cómo eliminado y deja de contar en las estad\u00edsticas.'; render(); break;
+      var nowOne = Date.now();
+      HIST.forEach(function(r){ if(r.id===t.dataset.id){ r.deleted = true; r.deletedAt = nowOne; r.updatedAt = nowOne; } }); saveHist();
+      if(isPinAuthenticated()){ try{ pushCloudState(); }catch(e){} }
+      S.toast = 'Intento eliminado: queda marcado como eliminado y deja de contar en las estad\u00edsticas.'; render(); break;
     case 'restrec':
-      HIST.forEach(function(r){ if(r.id===t.dataset.id) delete r.deleted; }); saveHist();
+      var nowRes = Date.now();
+      HIST.forEach(function(r){ if(r.id===t.dataset.id){ delete r.deleted; delete r.deletedAt; r.updatedAt = nowRes; } }); saveHist();
+      if(isPinAuthenticated()){ try{ pushCloudState(); }catch(e){} }
       S.toast = 'Intento restaurado: vuelve a contar en tus estad\u00edsticas.'; render(); break;
     case 'openrec':
       var rec = HIST.filter(function(r){ return r.id === t.dataset.id; })[0];
@@ -4958,7 +4996,7 @@ document.addEventListener('click', function(e){
     case 'prev': S.attempt.cur = Math.max(0, S.attempt.cur-1); if(S.attempt) S.attempt.view='attempt'; saveActive(); persistActiveThrottled(); render(); break;
     case 'goto':
       var i = +t.dataset.i;
-      if(S.view==='review'){ if(S.onePage!=null){ S.onePage = i; S.attempt.view='review'; S.attempt.cur=i; saveActive(); render(); } else { var nodes = document.querySelectorAll('.main .qué'); if(nodes[i]) nodes[i].scrollIntoView({behavior:'smooth',block:'center'}); } }
+      if(S.view==='review'){ if(S.onePage!=null){ S.onePage = i; S.attempt.view='review'; S.attempt.cur=i; saveActive(); render(); } else { var nodes = document.querySelectorAll('.main .que'); if(nodes[i]) nodes[i].scrollIntoView({behavior:'smooth',block:'center'}); } }
       else { S.attempt.cur = i; S.attempt.view='attempt'; S.view = 'attempt'; saveActive(); persistActiveThrottled(); render(); }
       break;
     case 'flag': S.attempt.flags[+t.dataset.i] = !S.attempt.flags[+t.dataset.i]; saveActive(); persistActiveThrottled(); rerenderKeepScroll(); break;
@@ -4970,7 +5008,7 @@ document.addEventListener('click', function(e){
     case 'rnext': S.onePage = Math.min(S.attempt.qs.length-1, S.onePage+1); if(S.attempt) S.attempt.onePage=S.onePage; saveActive(); persistActiveThrottled(); render(); break;
     case 'rprev': S.onePage = Math.max(0, S.onePage-1); if(S.attempt) S.attempt.onePage=S.onePage; saveActive(); persistActiveThrottled(); render(); break;
     case 'finishreview':
-      try{ localStorage.removeItem(ACTIVE_KEY); }catch(e){}
+      clearActive();
       if(isPinAuthenticated()){ try{ pushCloudState(); }catch(e2){} }
       S.onePage = null;
       clearReviewReturn();

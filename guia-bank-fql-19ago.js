@@ -2005,7 +2005,7 @@ window.GUIA_BANK_FQL_19AGO = {
       ],
       "ch": "qui-L17",
       "t": "Síntesis de Urea y Volumen en CNPT",
-      "prompt": "La urea $(\\text{NH}_2)_2\\text{CO}$ (masa molar $60\\text{ g/mol}$) se sintetiza industrialmente mediante la reacción:\n$$2\\text{NH}_{3(g)} + \\text{CO}_{2(g)} \\to (\\text{NH}_2)_2\\text{CO}_{(s)} + \\text{H}_2\\text{O}_{(l)}$$\nPara producir $1000\\text{ g}$ de urea pura, ¿qué volumen de amoníaco gaseoso ($\text{NH}_3$) en Condiciones Normales de Presión y Temperatura (CNPT, $1\\text{ mol} = 22.4\\text{ L}$) se necesita como mínimo?",
+      "prompt": "La urea $(\\text{NH}_2)_2\\text{CO}$ (masa molar $60\\text{ g/mol}$) se sintetiza industrialmente mediante la reacción:\n$$2\\text{NH}_{3(g)} + \\text{CO}_{2(g)} \\to (\\text{NH}_2)_2\\text{CO}_{(s)} + \\text{H}_2\\text{O}_{(l)}$$\nPara producir $1000\\text{ g}$ de urea pura, ¿qué volumen de amoníaco gaseoso ($\\tNH}_3$) en Condiciones Normales de Presión y Temperatura (CNPT, $1\\text{ mol} = 22.4\\text{ L}$) se necesita como mínimo?",
       "opts": [
         "$746.67\\text{ L de NH}_3$",
         "$373.33\\text{ L de NH}_3$",
@@ -2396,7 +2396,7 @@ window.GUIA_BANK_FQL_19AGO = {
         "$\\text{CO}_2,\\ \\text{CH}_3\\text{Cl},\\ \\text{HF}$"
       ],
       "ans": 0,
-      "exp": "**Paso 1. Regla FON:** El puente de H exige hidrógeno unido directamente a Flúor, Oxígeno o Nitrógeno.\n**Paso 2. Análisis:** $\\text{NH}_3$ ($\text{N-H}$), $\\text{H}_2\\text{O}$ ($\text{O-H}$) y $\\text{HF}$ ($\text{F-H}$) cumplen la regla.\n**Respuesta correcta: A.**",
+      "exp": "**Paso 1. Regla FON:** El puente de H exige hidrógeno unido directamente a Flúor, Oxígeno o Nitrógeno.\n**Paso 2. Análisis:** $\\text{NH}_3$ ($\\tN-H}$), $\\text{H}_2\\text{O}$ ($\\tO-H}$) y $\\text{HF}$ ($\\tF-H}$) cumplen la regla.\n**Respuesta correcta: A.**",
       "maths": [
         "\\text{FON: Flúor, Oxígeno, Nitrógeno}"
       ],
@@ -2436,7 +2436,7 @@ window.GUIA_BANK_FQL_19AGO = {
       ],
       "ch": "qui-Q03",
       "t": "Estequiometría Exacta y Conservación de Masa",
-      "prompt": "En un recipiente cerrado reaccionan $24\\text{ g}$ de magnesio ($\text{Mg} = 24\\text{ g/mol}$) con $16\\text{ g}$ de oxígeno molecular ($\text{O}_2 = 32\\text{ g/mol}$) según $2\\text{Mg} + \\text{O}_2 \\to 2\\text{MgO}$. ¿Qué masa de producto se obtiene?",
+      "prompt": "En un recipiente cerrado reaccionan $24\\text{ g}$ de magnesio ($\\tMg} = 24\\text{ g/mol}$) con $16\\text{ g}$ de oxígeno molecular ($\\tO}_2 = 32\\text{ g/mol}$) según $2\\text{Mg} + \\text{O}_2 \\to 2\\text{MgO}$. ¿Qué masa de producto se obtiene?",
       "opts": [
         "Se trata de una proporción estequiométrica exacta: ambos reactivos se consumen totalmente produciendo $40.0\\text{ g}$ de $\\text{MgO}$.",
         "El $\\text{Mg}$ es el reactivo limitante y sobran $8\\text{ g}$ de $\\text{O}_2$.",
@@ -2612,7 +2612,7 @@ window.GUIA_BANK_FQL_19AGO = {
         "La atracción electrostática de cationes de nitrógeno."
       ],
       "ans": 0,
-      "exp": "**Paso 1. Estructura:** El nitrógeno tiene 3 pares de enlace y 1 par libre ($\text{AX}_3\text{E}$).\n**Paso 2. Repulsión:** El par solitario repele más fuertemente a los pares de enlace, reduciendo el ángulo de $109.5^\\circ$ a $107^\\circ$.\n**Respuesta correcta: A.**",
+      "exp": "**Paso 1. Estructura:** El nitrógeno tiene 3 pares de enlace y 1 par libre ($\\tAX}_3\\tE}$).\n**Paso 2. Repulsión:** El par solitario repele más fuertemente a los pares de enlace, reduciendo el ángulo de $109.5^\\circ$ a $107^\\circ$.\n**Respuesta correcta: A.**",
       "maths": [
         "\\text{Piramidal trigonal: } \\approx 107^\\circ"
       ],
@@ -2660,7 +2660,7 @@ window.GUIA_BANK_FQL_19AGO = {
         "$1s^2 2s^2 2p^6 3s^1 3p^5$"
       ],
       "ans": 0,
-      "exp": "**Paso 1. Electrones:** El azufre neutro tiene 16 electrones. Al ganar 2 electrones ($\text{S}^{2-}$), tiene 18 electrones.\n**Paso 2. Configuración:** $1s^2 2s^2 2p^6 3s^2 3p^6 = [\\text{Ar}]$.\n**Respuesta correcta: A.**",
+      "exp": "**Paso 1. Electrones:** El azufre neutro tiene 16 electrones. Al ganar 2 electrones ($\\tS}^{2-}$), tiene 18 electrones.\n**Paso 2. Configuración:** $1s^2 2s^2 2p^6 3s^2 3p^6 = [\\text{Ar}]$.\n**Respuesta correcta: A.**",
       "maths": [
         "16 + 2 = 18 e^- \\implies [\\text{Ar}]"
       ],
